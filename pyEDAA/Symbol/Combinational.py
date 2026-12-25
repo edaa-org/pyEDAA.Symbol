@@ -29,7 +29,7 @@
 # ==================================================================================================================== #
 #
 """
-Combinational symbols: logic gates, tristate and bidirectional buffers, multiplexers and demultiplexers.
+Combinational symbols: logic gates, buffers, multiplexers, demultiplexers, decoders and encoders.
 
 A gate's class names its logic function (:class:`AndGate`, :class:`NorGate`, ...), its parameters the number of
 inputs, the inverted inputs and the number of bits. The shape comes from the drawing style: the distinctive shapes of
@@ -48,7 +48,7 @@ from pyTooling.MetaClasses  import abstractclass
 from pyTooling.Cartesian2D  import Element2D, BoundingBox2D
 from pyTooling.Graph.Layout import PortSide
 
-from pyEDAA.Symbol          import PortDirection, PortKind, Symbol, SymbolPort
+from pyEDAA.Symbol          import PortDirection, PortKind, Symbol, SymbolPort, BlockSymbol
 
 if TYPE_CHECKING:
 	from pyEDAA.Symbol.Style  import Style
@@ -679,3 +679,146 @@ class Demultiplexer(MultiplexerBase):
 		:returns:     The shapes of :meth:`Style.DrawDemultiplexer <pyEDAA.Symbol.Style.Style.DrawDemultiplexer>`.
 		"""
 		return style.DrawDemultiplexer(self)
+
+
+@export
+class Decoder(BlockSymbol):
+	"""
+	A binary decoder: input ``a`` of ``n`` bits, optional enable ``en``, outputs ``y0`` ... ``y(2^n - 1)``.
+
+	Output ``y<k>`` is active, if ``a`` equals ``k`` (and the decoder is enabled).
+	"""
+
+	_QUALIFIER = "DEC"
+	_HEADER =    True
+
+	_inputWidth: int   #: Number of bits of the input.
+	_enable:     bool  #: If ``True``, the decoder has an enable input.
+
+	def __init__(self, width: int = 2, *, enable: bool = False) -> None:
+		"""
+		Initializes a binary decoder.
+
+		:param width:       Optional, number of bits of the input. Default: ``2``, four outputs.
+		:param enable:      Optional, if ``True``, the decoder has an enable input. Default: ``False``.
+		:raises ValueError: If parameter 'width' is None.
+		:raises TypeError:  If parameter 'width' is not of type :class:`int`.
+		:raises ValueError: If parameter 'width' is out of range 1..8.
+		:raises TypeError:  If parameter 'enable' is not of type :class:`bool`.
+		"""
+		super().__init__()
+
+		if width is None:
+			raise ValueError("Parameter 'width' is None.")
+		elif not isinstance(width, int) or isinstance(width, bool):
+			ex = TypeError("Parameter 'width' is not of type 'int'.")
+			ex.add_note(f"Got type '{getFullyQualifiedName(width)}'.")
+			raise ex
+		elif not 1 <= width <= 8:
+			ex = ValueError("Parameter 'width' is out of range 1..8.")
+			ex.add_note(f"Got value '{width}'.")
+			raise ex
+
+		if not isinstance(enable, bool):
+			ex = TypeError("Parameter 'enable' is not of type 'bool'.")
+			ex.add_note(f"Got type '{getFullyQualifiedName(enable)}'.")
+			raise ex
+
+		self._inputWidth = width
+		self._enable =     enable
+
+		outputs = 2 ** width
+		west =    2 if enable else 1
+		self._Arrange(west, outputs, 0, 0, 30.0)
+		SymbolPort("a", PortDirection.In, PortSide.West, self._Offset(PortSide.West, 0, west), width=width, parent=self)
+		if enable:
+			offset = self._Offset(PortSide.West, 1, west)
+			SymbolPort("en", PortDirection.In, PortSide.West, offset, kind=PortKind.Enable, label="EN", parent=self)
+
+		for index in range(outputs):
+			offset = self._Offset(PortSide.East, index, outputs)
+			SymbolPort(f"y{index}", PortDirection.Out, PortSide.East, offset, label=str(index), parent=self)
+
+	@readonly
+	def InputWidth(self) -> int:
+		"""
+		Read-only property to access the number of bits of the input (:attr:`_inputWidth`).
+
+		:returns: The bit width; the decoder has ``2 ** width`` outputs.
+		"""
+		return self._inputWidth
+
+	@readonly
+	def HasEnable(self) -> bool:
+		"""
+		Read-only property to access, if the decoder has an enable input (:attr:`_enable`).
+
+		:returns: ``True``, if port ``en`` exists.
+		"""
+		return self._enable
+
+
+@export
+class Encoder(BlockSymbol):
+	"""
+	A priority encoder: inputs ``i0`` ... ``i(n - 1)``, output ``y`` of ``ceil(log2(n))`` bits, and output ``valid``.
+
+	Output ``y`` is the index of the highest active input; ``valid`` is active, if any input is active.
+	"""
+
+	_QUALIFIER = "ENC"
+	_HEADER =    True
+
+	_inputCount: int  #: Number of inputs.
+
+	def __init__(self, inputs: int = 4) -> None:
+		"""
+		Initializes a priority encoder.
+
+		:param inputs:      Optional, number of inputs. Default: ``4``.
+		:raises ValueError: If parameter 'inputs' is None.
+		:raises TypeError:  If parameter 'inputs' is not of type :class:`int`.
+		:raises ValueError: If parameter 'inputs' is less than 2.
+		"""
+		super().__init__()
+
+		if inputs is None:
+			raise ValueError("Parameter 'inputs' is None.")
+		elif not isinstance(inputs, int) or isinstance(inputs, bool):
+			ex = TypeError("Parameter 'inputs' is not of type 'int'.")
+			ex.add_note(f"Got type '{getFullyQualifiedName(inputs)}'.")
+			raise ex
+		elif inputs < 2:
+			ex = ValueError("Parameter 'inputs' is less than 2.")
+			ex.add_note(f"Got value '{inputs}'.")
+			raise ex
+
+		self._inputCount = inputs
+
+		self._Arrange(inputs, 2, 0, 0, 30.0)
+		for index in range(inputs):
+			offset = self._Offset(PortSide.West, index, inputs)
+			SymbolPort(f"i{index}", PortDirection.In, PortSide.West, offset, label=str(index), parent=self)
+
+		offset = self._Offset(PortSide.East, 0, 2)
+		SymbolPort("y", PortDirection.Out, PortSide.East, offset, width=self.OutputWidth, parent=self)
+		offset = self._Offset(PortSide.East, 1, 2)
+		SymbolPort("valid", PortDirection.Out, PortSide.East, offset, kind=PortKind.Status, label="V", parent=self)
+
+	@readonly
+	def InputCount(self) -> int:
+		"""
+		Read-only property to access the number of inputs (:attr:`_inputCount`).
+
+		:returns: The number of inputs.
+		"""
+		return self._inputCount
+
+	@readonly
+	def OutputWidth(self) -> int:
+		"""
+		Read-only property to return the number of bits of output ``y``.
+
+		:returns: ``ceil(log2(n))`` for ``n`` inputs.
+		"""
+		return max(1, ceil(log2(self._inputCount)))
