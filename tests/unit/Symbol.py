@@ -29,11 +29,13 @@
 # ==================================================================================================================== #
 #
 """Unit tests of :mod:`pyEDAA.Symbol`: ports, symbols and block symbols."""
+from typing                      import ClassVar
+
 from pyTooling.MetaClasses       import AbstractClassError
 from pyTooling.Graph.Layout      import PortSide, PortConstraint
 from pyTooling.Testing           import Testcase
 
-from pyEDAA.Symbol               import PortDirection, PortKind, SymbolPort, Symbol
+from pyEDAA.Symbol               import PortDirection, PortKind, SymbolPort, Symbol, BlockSymbol
 from pyEDAA.Symbol.Combinational import AndGate
 
 
@@ -160,3 +162,17 @@ class Symbols(Testcase):
 	def test_Abstract(self) -> None:
 		with self.assertRaises(AbstractClassError):
 			Symbol()
+
+	def test_Abstract_BlockSymbol(self) -> None:
+		with self.assertRaises(AbstractClassError):
+			BlockSymbol()
+
+	def test_EmptyBox(self) -> None:
+		class Block(BlockSymbol):
+			_QUALIFIER: ClassVar[str] = ""  #: No qualifying symbol.
+
+		block = Block()
+
+		self.assertEqual((0.0, 0.0), (block.Width, block.Height))
+		self.assertEqual((0.0, 0.0, 0.0, 0.0), (block.Body.MinX, block.Body.MinY, block.Body.MaxX, block.Body.MaxY))
+		self.assertEqual(0, len(block))

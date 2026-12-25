@@ -52,7 +52,7 @@ from typing                       import TYPE_CHECKING, ClassVar, Iterator, Opti
 
 from pyTooling.Common             import getFullyQualifiedName
 from pyTooling.Decorators         import export, readonly
-from pyTooling.MetaClasses        import ExtendedType, abstractmethod
+from pyTooling.MetaClasses        import ExtendedType, abstractclass, abstractmethod
 from pyTooling.Cartesian2D        import Element2D, BoundingBox2D, Point2D, Size2D, Vector2D
 from pyTooling.Graph.Layout       import Port, PortSide
 
@@ -383,6 +383,7 @@ class SymbolPort(metaclass=ExtendedType, slots=True):
 
 
 @export
+@abstractclass
 class Symbol(metaclass=ExtendedType, slots=True):
 	"""
 	Abstract base-class of schematic symbols.
@@ -407,11 +408,14 @@ class Symbol(metaclass=ExtendedType, slots=True):
 
 	def __init__(self) -> None:
 		"""
-		Initializes a symbol without ports.
+		Initializes a symbol with an empty box and body, and without ports.
 
-		A derived class sets the box and the body, then adds the ports.
+		A derived class checks its parameters, then sets the box and the body it computes from them, and adds the ports.
 		"""
-		self._ports = {}
+		self._width =  0.0
+		self._height = 0.0
+		self._body =   BoundingBox2D(0.0, 0.0, 0.0, 0.0)
+		self._ports =  {}
 
 	@readonly
 	def Width(self) -> float:
@@ -575,6 +579,7 @@ class Symbol(metaclass=ExtendedType, slots=True):
 
 
 @export
+@abstractclass
 class BlockSymbol(Symbol):
 	"""
 	Abstract base-class of symbols drawn as a rectangle with a qualifying symbol, like flip-flops, adders and memories.
@@ -588,6 +593,16 @@ class BlockSymbol(Symbol):
 	_HEADER:    ClassVar[bool] = False #: If ``True``, the qualifier is written in a row at the top, else in the middle.
 
 	_rowStart:  float                   #: Offset of the row above the first west and east port.
+
+	def __init__(self) -> None:
+		"""
+		Initializes a block symbol with an empty box and body, and without ports.
+
+		A derived class checks its parameters, then arranges the block (:meth:`_Arrange`) and adds the ports.
+		"""
+		super().__init__()
+
+		self._rowStart = 0.0
 
 	@readonly
 	def Qualifier(self) -> str:
