@@ -29,7 +29,7 @@
 # ==================================================================================================================== #
 #
 """
-Sequential (clocked) symbols: flip-flops, latches and registers.
+Sequential (clocked) symbols: flip-flops, latches, registers, counters and shift registers.
 
 Flip-flops and latches are storage elements: a flip-flop is triggered by the clock's edge, a latch by the clock's level.
 An edge-triggered clock input has a dynamic input indicator (a wedge), and a bubble, if the element is triggered by the
@@ -63,6 +63,23 @@ class ResetKind(Enum):
 
 	Asynchronous = 0  #: The input acts at once (label ``R`` or ``S``).
 	Synchronous =  1  #: The input acts at the clock's edge (label ``SR`` or ``SS``).
+
+
+@export
+class CountDirection(Enum):
+	"""Direction of a counter."""
+
+	Up =     0  #: The counter increments.
+	Down =   1  #: The counter decrements.
+	UpDown = 2  #: Input ``updown`` selects the direction.
+
+
+@export
+class ShiftDirection(Enum):
+	"""Direction of a shift register."""
+
+	Left =  0  #: The serial input enters at the least significant bit.
+	Right = 1  #: The serial input enters at the most significant bit.
 
 
 # A class with a property named like a class - ``ClockEdge`` - can't name that class in the annotation of a field: the
@@ -587,3 +604,281 @@ class Latch(StorageElement):
 			label="G",
 			parent=self
 		)
+
+
+@export
+class Counter(ClockedBlock, EdgeTriggeredMixin):
+	"""
+	A binary counter: optional load ``load`` with data ``d``, optional direction ``updown``, optional enable ``en`` and
+	clock ``clk`` on the west side, count ``q`` and optional carry ``co`` on the east side, reset ``rst`` on the south
+	side.
+	"""
+
+	_QUALIFIER = "CTR"
+	_HEADER =    True
+
+	_direction: CountDirection  #: Direction of counting.
+	_load:      bool            #: If ``True``, the counter can be loaded with ``d``.
+	_carryOut:  bool            #: If ``True``, the counter has the carry output ``co``.
+
+	def __init__(
+		self,
+		width:     int = 4,
+		*,
+		direction: CountDirection = CountDirection.Up,
+		load:      bool = False,
+		enable:    bool = False,
+		carryOut:  bool = False,
+		clockEdge: ClockEdge = ClockEdge.Rising,
+		reset:     Nullable[ResetKind] = None,
+		activeLow: bool = False
+	) -> None:
+		"""
+		Initializes a binary counter.
+
+		:param width:       Optional, number of bits of the count. Default: ``4``.
+		:param direction:   Optional, direction of counting. Default: :attr:`CountDirection.Up`.
+		:param load:        Optional, if ``True``, the counter can be loaded with ``d``. Default: ``False``.
+		:param enable:      Optional, if ``True``, the counter has a clock enable. Default: ``False``.
+		:param carryOut:    Optional, if ``True``, the counter has the carry output ``co``. Default: ``False``.
+		:param clockEdge:   Optional, edge of the clock. Default: :attr:`ClockEdge.Rising`.
+		:param reset:       Optional, kind of the reset input. Default: ``None``, no reset.
+		:param activeLow:   Optional, if ``True``, the reset is active low. Default: ``False``.
+		:raises ValueError: If parameter 'width' is None.
+		:raises TypeError:  If parameter 'width' is not of type :class:`int`.
+		:raises ValueError: If parameter 'width' isn't positive.
+		:raises ValueError: If parameter 'direction' is None.
+		:raises TypeError:  If parameter 'direction' is not of type :class:`CountDirection`.
+		:raises TypeError:  If parameter 'load' is not of type :class:`bool`.
+		:raises TypeError:  If parameter 'enable' is not of type :class:`bool`.
+		:raises TypeError:  If parameter 'carryOut' is not of type :class:`bool`.
+		:raises ValueError: If parameter 'clockEdge' is None.
+		:raises TypeError:  If parameter 'clockEdge' is not of type :class:`ClockEdge`.
+		:raises TypeError:  If parameter 'reset' is not of type :class:`ResetKind`.
+		:raises TypeError:  If parameter 'activeLow' is not of type :class:`bool`.
+		"""
+		super().__init__(width, reset, activeLow)
+		EdgeTriggeredMixin.__init__(self, clockEdge, enable)
+
+		if direction is None:
+			raise ValueError("Parameter 'direction' is None.")
+		elif not isinstance(direction, CountDirection):
+			ex = TypeError("Parameter 'direction' is not of type 'CountDirection'.")
+			ex.add_note(f"Got type '{getFullyQualifiedName(direction)}'.")
+			raise ex
+
+		for name, flag in (
+			("load",     load),
+			("carryOut", carryOut)
+		):
+			if not isinstance(flag, bool):
+				ex = TypeError(f"Parameter '{name}' is not of type 'bool'.")
+				ex.add_note(f"Got type '{getFullyQualifiedName(flag)}'.")
+				raise ex
+
+		self._direction = direction
+		self._load =      load
+		self._carryOut =  carryOut
+
+		west = []
+		if load:
+			west.extend((("load", PortKind.Load, 1, "LD"), ("d", PortKind.Data, width, "D")))
+
+		if direction is CountDirection.UpDown:
+			west.append(("updown", PortKind.Data, 1, "U/D"))
+
+		if enable:
+			west.append(("en", PortKind.Enable, 1, "EN"))
+
+		count = len(west) + 1
+		east =  2 if carryOut else 1
+		self._Arrange(count, east, 0, 1 if reset is not None else 0, 48.0)
+		for index, (name, kind, bits, label) in enumerate(west):
+			offset = self._Offset(PortSide.West, index, count)
+			SymbolPort(name, PortDirection.In, PortSide.West, offset, kind=kind, width=bits, label=label, parent=self)
+
+		self._AddClock(self._Offset(PortSide.West, count - 1, count))
+		offset = self._Offset(PortSide.East, 0, east)
+		SymbolPort("q", PortDirection.Out, PortSide.East, offset, width=width, label="Q", parent=self)
+		if carryOut:
+			offset = self._Offset(PortSide.East, 1, east)
+			SymbolPort("co", PortDirection.Out, PortSide.East, offset, kind=PortKind.CarryOut, label="CO", parent=self)
+
+		self._AddReset(self._Offset(PortSide.South, 0, 1))
+
+	@readonly
+	def Direction(self) -> CountDirection:
+		"""
+		Read-only property to access the direction of counting (:attr:`_direction`).
+
+		:returns: The direction.
+		"""
+		return self._direction
+
+	@readonly
+	def HasLoad(self) -> bool:
+		"""
+		Read-only property to access, if the counter can be loaded (:attr:`_load`).
+
+		:returns: ``True``, if ports ``load`` and ``d`` exist.
+		"""
+		return self._load
+
+	@readonly
+	def HasCarryOut(self) -> bool:
+		"""
+		Read-only property to access, if the counter has a carry output (:attr:`_carryOut`).
+
+		:returns: ``True``, if port ``co`` exists.
+		"""
+		return self._carryOut
+
+
+@export
+class ShiftRegister(ClockedBlock, EdgeTriggeredMixin):
+	"""
+	A shift register: optional serial input ``si``, optional load ``load`` with data ``d``, optional enable ``en`` and
+	clock ``clk`` on the west side, optional parallel output ``q`` and serial output ``so`` on the east side, reset
+	``rst`` on the south side.
+	"""
+
+	_QUALIFIER = "SRG"
+	_HEADER =    True
+
+	_direction:      ShiftDirection  #: Direction of shifting.
+	_serialInput:    bool            #: If ``True``, the register has the serial input ``si``.
+	_parallelLoad:   bool            #: If ``True``, the register can be loaded with ``d``.
+	_parallelOutput: bool            #: If ``True``, the register has the parallel output ``q``.
+
+	def __init__(
+		self,
+		width:          int = 8,
+		*,
+		direction:      ShiftDirection = ShiftDirection.Left,
+		serialInput:    bool = True,
+		parallelLoad:   bool = False,
+		parallelOutput: bool = True,
+		enable:         bool = False,
+		clockEdge:      ClockEdge = ClockEdge.Rising,
+		reset:          Nullable[ResetKind] = None,
+		activeLow:      bool = False
+	) -> None:
+		"""
+		Initializes a shift register.
+
+		:param width:          Optional, number of bits. Default: ``8``.
+		:param direction:      Optional, direction of shifting. Default: :attr:`ShiftDirection.Left`.
+		:param serialInput:    Optional, if ``True``, the register has the serial input ``si``. Default: ``True``.
+		:param parallelLoad:   Optional, if ``True``, the register can be loaded with ``d``. Default: ``False``.
+		:param parallelOutput: Optional, if ``True``, the register has the parallel output ``q``. Default: ``True``.
+		:param enable:         Optional, if ``True``, the register has a clock enable. Default: ``False``.
+		:param clockEdge:      Optional, edge of the clock. Default: :attr:`ClockEdge.Rising`.
+		:param reset:          Optional, kind of the reset input. Default: ``None``, no reset.
+		:param activeLow:      Optional, if ``True``, the reset is active low. Default: ``False``.
+		:raises ValueError:    If parameter 'width' is None.
+		:raises TypeError:     If parameter 'width' is not of type :class:`int`.
+		:raises ValueError:    If parameter 'width' isn't positive.
+		:raises ValueError:    If parameter 'direction' is None.
+		:raises TypeError:     If parameter 'direction' is not of type :class:`ShiftDirection`.
+		:raises TypeError:     If parameter 'serialInput' is not of type :class:`bool`.
+		:raises TypeError:     If parameter 'parallelLoad' is not of type :class:`bool`.
+		:raises TypeError:     If parameter 'parallelOutput' is not of type :class:`bool`.
+		:raises ValueError:    If parameters 'serialInput' and 'parallelLoad' are both ``False``. |br|
+		                       A shift register needs an input.
+		:raises TypeError:     If parameter 'enable' is not of type :class:`bool`.
+		:raises ValueError:    If parameter 'clockEdge' is None.
+		:raises TypeError:     If parameter 'clockEdge' is not of type :class:`ClockEdge`.
+		:raises TypeError:     If parameter 'reset' is not of type :class:`ResetKind`.
+		:raises TypeError:     If parameter 'activeLow' is not of type :class:`bool`.
+		"""
+		super().__init__(width, reset, activeLow)
+		EdgeTriggeredMixin.__init__(self, clockEdge, enable)
+
+		if direction is None:
+			raise ValueError("Parameter 'direction' is None.")
+		elif not isinstance(direction, ShiftDirection):
+			ex = TypeError("Parameter 'direction' is not of type 'ShiftDirection'.")
+			ex.add_note(f"Got type '{getFullyQualifiedName(direction)}'.")
+			raise ex
+
+		for name, flag in (
+			("serialInput",    serialInput),
+			("parallelLoad",   parallelLoad),
+			("parallelOutput", parallelOutput)
+		):
+			if not isinstance(flag, bool):
+				ex = TypeError(f"Parameter '{name}' is not of type 'bool'.")
+				ex.add_note(f"Got type '{getFullyQualifiedName(flag)}'.")
+				raise ex
+
+		if not serialInput and not parallelLoad:
+			ex = ValueError("Parameters 'serialInput' and 'parallelLoad' are both 'False'.")
+			ex.add_note("A shift register needs an input.")
+			raise ex
+
+		self._direction =      direction
+		self._serialInput =    serialInput
+		self._parallelLoad =   parallelLoad
+		self._parallelOutput = parallelOutput
+
+		west = []
+		if serialInput:
+			west.append(("si", PortKind.Data, 1, "SI"))
+
+		if parallelLoad:
+			west.extend((("load", PortKind.Load, 1, "LD"), ("d", PortKind.Data, width, "D")))
+
+		if enable:
+			west.append(("en", PortKind.Enable, 1, "EN"))
+
+		count = len(west) + 1
+		east =  2 if parallelOutput else 1
+		self._Arrange(count, east, 0, 1 if reset is not None else 0, 48.0)
+		for index, (name, kind, bits, label) in enumerate(west):
+			offset = self._Offset(PortSide.West, index, count)
+			SymbolPort(name, PortDirection.In, PortSide.West, offset, kind=kind, width=bits, label=label, parent=self)
+
+		self._AddClock(self._Offset(PortSide.West, count - 1, count))
+		if parallelOutput:
+			offset = self._Offset(PortSide.East, 0, east)
+			SymbolPort("q", PortDirection.Out, PortSide.East, offset, width=width, label="Q", parent=self)
+
+		offset = self._Offset(PortSide.East, east - 1, east)
+		SymbolPort("so", PortDirection.Out, PortSide.East, offset, label="SO", parent=self)
+		self._AddReset(self._Offset(PortSide.South, 0, 1))
+
+	@readonly
+	def Direction(self) -> ShiftDirection:
+		"""
+		Read-only property to access the direction of shifting (:attr:`_direction`).
+
+		:returns: The direction.
+		"""
+		return self._direction
+
+	@readonly
+	def HasSerialInput(self) -> bool:
+		"""
+		Read-only property to access, if the register has a serial input (:attr:`_serialInput`).
+
+		:returns: ``True``, if port ``si`` exists.
+		"""
+		return self._serialInput
+
+	@readonly
+	def HasParallelLoad(self) -> bool:
+		"""
+		Read-only property to access, if the register can be loaded (:attr:`_parallelLoad`).
+
+		:returns: ``True``, if ports ``load`` and ``d`` exist.
+		"""
+		return self._parallelLoad
+
+	@readonly
+	def HasParallelOutput(self) -> bool:
+		"""
+		Read-only property to access, if the register has a parallel output (:attr:`_parallelOutput`).
+
+		:returns: ``True``, if port ``q`` exists.
+		"""
+		return self._parallelOutput
