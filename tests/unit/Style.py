@@ -32,7 +32,7 @@
 from pyTooling.Cartesian2D.Groups  import Group2D
 from pyTooling.Cartesian2D.Drawing import Path, Polygon, Rectangle, Text, Circle
 
-from pyEDAA.Symbol.Combinational   import AndGate, OrGate, XorGate, NandGate, Multiplexer
+from pyEDAA.Symbol.Combinational   import AndGate, OrGate, XorGate, NandGate, Multiplexer, Demultiplexer
 from pyEDAA.Symbol.Sequential      import DFlipFlop, ResetKind
 from pyEDAA.Symbol.Style           import IEEE91Style, IEC60617Style
 
@@ -83,14 +83,28 @@ class Drawing(SymbolTestcase):
 
 		self.assertIsInstance(AndGate().Draw(style).Children[0], Path)
 		self.assertIsInstance(Multiplexer().Draw(style).Children[0], Polygon)
+		self.assertIsInstance(Demultiplexer().Draw(style).Children[0], Polygon)
+
+	def test_IEEE91_Trapezoids(self) -> None:
+		style = IEEE91Style()
+		for symbol, narrowSide in (
+			(Multiplexer(),   "east"),
+			(Demultiplexer(), "west")
+		):
+			with self.subTest(symbol=symbol.__class__.__name__):
+				points = symbol.Draw(style).Children[0].Points
+				west =   points[3].Y - points[0].Y
+				east =   points[2].Y - points[1].Y
+				self.assertEqual(narrowSide, "east" if east < west else "west")
 
 	def test_IEC60617_Shapes(self) -> None:
 		style = IEC60617Style()
 		for symbol, qualifier in (
-			(AndGate(),     "&"),
-			(OrGate(),      "≥1"),
-			(XorGate(),     "=1"),
-			(Multiplexer(), "MUX")
+			(AndGate(),       "&"),
+			(OrGate(),        "≥1"),
+			(XorGate(),       "=1"),
+			(Multiplexer(),   "MUX"),
+			(Demultiplexer(), "DX")
 		):
 			with self.subTest(qualifier=qualifier):
 				children = symbol.Draw(style).Children

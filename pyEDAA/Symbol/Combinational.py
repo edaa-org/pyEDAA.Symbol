@@ -399,44 +399,46 @@ class TristateBuffer(Symbol):
 
 
 @export
-class Multiplexer(Symbol):
+@abstractclass
+class MultiplexerBase(Symbol):
 	"""
-	An N:1 multiplexer: data inputs ``d0``, ``d1``, ... on the west side, select ``sel`` on the south side, output ``y``
-	on the east side.
+	Abstract base-class of multiplexers and demultiplexers: the data ports on the wide side, the single data port on the
+	narrow side, and the select ``sel`` on the south side.
 
-	The select is ``ceil(log2(inputs))`` bits wide.
+	The select is ``ceil(log2(n))`` bits wide for ``n`` data ports. A derived class names its constructor's parameter
+	giving the number of data ports in :attr:`_COUNT_PARAMETER`, and adds the ports in its order.
 	"""
 
-	_MIRRORED:  ClassVar[bool] = False    #: If ``True``, the single data port is on the west side (demultiplexer).
-	_PARAMETER: ClassVar[str] =  "inputs" #: Name of the constructor's parameter giving the number of data ports.
+	_COUNT_PARAMETER: ClassVar[str]  #: Name of the constructor's parameter giving the number of data ports.
 
-	_dataCount: int            #: Number of data inputs, or of data outputs of a demultiplexer.
+	_dataCount: int            #: Number of data ports on the wide side.
 	_bitWidth:  Nullable[int]  #: Number of bits of each data port, or ``None`` for single-bit pins.
 
-	def __init__(self, inputs: int = 2, width: Nullable[int] = None) -> None:
+	def __init__(self, count: int, width: Nullable[int]) -> None:
 		"""
-		Initializes a multiplexer.
+		Initializes a multiplexer or demultiplexer: the box and the body for its number of data ports.
 
-		:param inputs:      Optional, number of data inputs. Default: ``2``.
-		:param width:       Optional, number of bits of each data port, or ``None`` for single-bit pins. Default:
-		                    ``None``.
-		:raises ValueError: If parameter 'inputs' is None.
-		:raises TypeError:  If parameter 'inputs' is not of type :class:`int`.
-		:raises ValueError: If parameter 'inputs' is less than 2.
+		The messages of the checks name the derived class' parameter (:attr:`_COUNT_PARAMETER`).
+
+		:param count:       Number of data ports on the wide side.
+		:param width:       Number of bits of each data port, or ``None`` for single-bit pins.
+		:raises ValueError: If parameter 'count' is None.
+		:raises TypeError:  If parameter 'count' is not of type :class:`int`.
+		:raises ValueError: If parameter 'count' is less than 2.
 		:raises TypeError:  If parameter 'width' is not of type :class:`int`.
 		:raises ValueError: If parameter 'width' isn't positive.
 		"""
 		super().__init__()
 
-		if inputs is None:
-			raise ValueError(f"Parameter '{self._PARAMETER}' is None.")
-		elif not isinstance(inputs, int) or isinstance(inputs, bool):
-			ex = TypeError(f"Parameter '{self._PARAMETER}' is not of type 'int'.")
-			ex.add_note(f"Got type '{getFullyQualifiedName(inputs)}'.")
+		if count is None:
+			raise ValueError(f"Parameter '{self._COUNT_PARAMETER}' is None.")
+		elif not isinstance(count, int) or isinstance(count, bool):
+			ex = TypeError(f"Parameter '{self._COUNT_PARAMETER}' is not of type 'int'.")
+			ex.add_note(f"Got type '{getFullyQualifiedName(count)}'.")
 			raise ex
-		elif inputs < 2:
-			ex = ValueError(f"Parameter '{self._PARAMETER}' is less than 2.")
-			ex.add_note(f"Got value '{inputs}'.")
+		elif count < 2:
+			ex = ValueError(f"Parameter '{self._COUNT_PARAMETER}' is less than 2.")
+			ex.add_note(f"Got value '{count}'.")
 			raise ex
 
 		if width is not None:
@@ -449,45 +451,21 @@ class Multiplexer(Symbol):
 				ex.add_note(f"Got value '{width}'.")
 				raise ex
 
-		self._dataCount = inputs
+		self._dataCount = count
 		self._bitWidth =  width
-		self._Build()
 
-	def _Build(self) -> None:
-		"""Compute box, body and ports: the data ports on the wide side, the single data port on the narrow side."""
-		pitch =        self._PITCH
 		lead =         self._LEAD
-		count =        self._dataCount
-		height =       (count + 3) * pitch
+		height =       (count + 3) * self._PITCH
 		self._width =  2 * lead + 30.0
 		self._height = height + lead
 		self._body =   BoundingBox2D(lead, 0.0, lead + 30.0, height)
-		wide =         PortSide.East if self._MIRRORED else PortSide.West
-		narrow =       PortSide.West if self._MIRRORED else PortSide.East
-		direction =    PortDirection.Out if self._MIRRORED else PortDirection.In
-		if self._MIRRORED:
-			SymbolPort("a", PortDirection.In, narrow, height / 2, width=self._bitWidth, parent=self)
-
-		prefix = "y" if self._MIRRORED else "d"
-		for index in range(count):
-			offset = height / 2 + (index - (count - 1) / 2) * pitch
-			SymbolPort(f"{prefix}{index}", direction, wide, offset, width=self._bitWidth, label=str(index), parent=self)
-
-		SymbolPort(
-			"sel", PortDirection.In, PortSide.South, lead + 15.0,
-			kind=PortKind.Select,
-			width=None if self._dataCount == 2 else self.SelectWidth,
-			parent=self
-		)
-		if not self._MIRRORED:
-			SymbolPort("y", PortDirection.Out, narrow, height / 2, width=self._bitWidth, parent=self)
 
 	@readonly
 	def DataCount(self) -> int:
 		"""
-		Read-only property to access the number of data inputs (:attr:`_dataCount`).
+		Read-only property to access the number of data ports on the wide side (:attr:`_dataCount`).
 
-		:returns: The number of data inputs, or of data outputs of a demultiplexer.
+		:returns: The number of data inputs of a multiplexer, or of data outputs of a demultiplexer.
 		"""
 		return self._dataCount
 
@@ -509,6 +487,68 @@ class Multiplexer(Symbol):
 		"""
 		return max(1, ceil(log2(self._dataCount)))
 
+	def _AddDataPorts(self, prefix: str, direction: PortDirection, side: PortSide) -> None:
+		"""
+		Add the data ports of the wide side, labeled by their index.
+
+		:param prefix:    Prefix of the ports' names, followed by the index.
+		:param direction: Direction of the data ports.
+		:param side:      The wide side.
+		"""
+		count =  self._dataCount
+		middle = self._body._maxY / 2
+		for index in range(count):
+			offset = middle + (index - (count - 1) / 2) * self._PITCH
+			SymbolPort(f"{prefix}{index}", direction, side, offset, width=self._bitWidth, label=str(index), parent=self)
+
+	def _AddSelect(self) -> None:
+		"""Add the select ``sel`` on the south side."""
+		SymbolPort(
+			"sel", PortDirection.In, PortSide.South, self._LEAD + 15.0,
+			kind=PortKind.Select,
+			width=None if self._dataCount == 2 else self.SelectWidth,
+			parent=self
+		)
+
+	def _Reach(self, style: Style, port: SymbolPort) -> float:
+		"""
+		Return the distance from a port to the outline in a style.
+
+		:param style: The drawing style.
+		:param port:  The port.
+		:returns:     The distance of :meth:`Style.MultiplexerReach <pyEDAA.Symbol.Style.Style.MultiplexerReach>`.
+		"""
+		return style.MultiplexerReach(self, port)
+
+
+@export
+class Multiplexer(MultiplexerBase):
+	"""
+	An N:1 multiplexer: data inputs ``d0``, ``d1``, ... on the west side, select ``sel`` on the south side, output ``y``
+	on the east side.
+	"""
+
+	_COUNT_PARAMETER: ClassVar[str] = "inputs"  #: The number of data inputs is parameter ``inputs``.
+
+	def __init__(self, inputs: int = 2, width: Nullable[int] = None) -> None:
+		"""
+		Initializes a multiplexer.
+
+		:param inputs:      Optional, number of data inputs. Default: ``2``.
+		:param width:       Optional, number of bits of each data port, or ``None`` for single-bit pins. Default:
+		                    ``None``.
+		:raises ValueError: If parameter 'inputs' is None.
+		:raises TypeError:  If parameter 'inputs' is not of type :class:`int`.
+		:raises ValueError: If parameter 'inputs' is less than 2.
+		:raises TypeError:  If parameter 'width' is not of type :class:`int`.
+		:raises ValueError: If parameter 'width' isn't positive.
+		"""
+		super().__init__(inputs, width)
+
+		self._AddDataPorts("d", PortDirection.In, PortSide.West)
+		self._AddSelect()
+		SymbolPort("y", PortDirection.Out, PortSide.East, self._body._maxY / 2, width=width, parent=self)
+
 	def _DrawBody(self, style: Style) -> list[Element2D[float]]:
 		"""
 		Return the multiplexer's body in a style.
@@ -516,28 +556,17 @@ class Multiplexer(Symbol):
 		:param style: The drawing style.
 		:returns:     The shapes of :meth:`Style.DrawMultiplexer <pyEDAA.Symbol.Style.Style.DrawMultiplexer>`.
 		"""
-		return style.DrawMultiplexer(self, self._MIRRORED)
-
-	def _Reach(self, style: Style, port: SymbolPort) -> float:
-		"""
-		Return the distance from a port to the multiplexer's outline in a style.
-
-		:param style: The drawing style.
-		:param port:  The multiplexer's port.
-		:returns:     The distance of :meth:`Style.MultiplexerReach <pyEDAA.Symbol.Style.Style.MultiplexerReach>`.
-		"""
-		return style.MultiplexerReach(self, port)
+		return style.DrawMultiplexer(self)
 
 
 @export
-class Demultiplexer(Multiplexer):
+class Demultiplexer(MultiplexerBase):
 	"""
 	A 1:N demultiplexer: data input ``a`` on the west side, select ``sel`` on the south side, outputs ``y0``, ``y1``,
 	... on the east side.
 	"""
 
-	_MIRRORED:  ClassVar[bool] = True       #: The single data port is on the west side.
-	_PARAMETER: ClassVar[str] =  "outputs"  #: Name of the constructor's parameter giving the number of data outputs.
+	_COUNT_PARAMETER: ClassVar[str] = "outputs"  #: The number of data outputs is parameter ``outputs``.
 
 	def __init__(self, outputs: int = 2, width: Nullable[int] = None) -> None:
 		"""
@@ -553,3 +582,16 @@ class Demultiplexer(Multiplexer):
 		:raises ValueError: If parameter 'width' isn't positive.
 		"""
 		super().__init__(outputs, width)
+
+		SymbolPort("a", PortDirection.In, PortSide.West, self._body._maxY / 2, width=width, parent=self)
+		self._AddDataPorts("y", PortDirection.Out, PortSide.East)
+		self._AddSelect()
+
+	def _DrawBody(self, style: Style) -> list[Element2D[float]]:
+		"""
+		Return the demultiplexer's body in a style.
+
+		:param style: The drawing style.
+		:returns:     The shapes of :meth:`Style.DrawDemultiplexer <pyEDAA.Symbol.Style.Style.DrawDemultiplexer>`.
+		"""
+		return style.DrawDemultiplexer(self)

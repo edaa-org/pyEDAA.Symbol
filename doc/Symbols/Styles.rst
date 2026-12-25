@@ -47,7 +47,8 @@ User-Defined Styles
 
 A style derives from :class:`~pyEDAA.Symbol.Style.IEEE91Style` or :class:`~pyEDAA.Symbol.Style.IEC60617Style` and
 overrides what it draws differently: a family's body (:meth:`~pyEDAA.Symbol.Style.Style.DrawGate`,
-:meth:`~pyEDAA.Symbol.Style.Style.DrawMultiplexer`, :meth:`~pyEDAA.Symbol.Style.Style.DrawBlock`), a port's label
+:meth:`~pyEDAA.Symbol.Style.Style.DrawMultiplexer`, :meth:`~pyEDAA.Symbol.Style.Style.DrawDemultiplexer`,
+:meth:`~pyEDAA.Symbol.Style.Style.DrawBlock`), a port's label
 (:meth:`~pyEDAA.Symbol.Style.Style.Label`) or a block's qualifier (:meth:`~pyEDAA.Symbol.Style.Style.Qualifier`).
 Colors, line width and fonts are parameters of every style.
 
@@ -59,7 +60,7 @@ Colors, line width and fonts are parameters of every style.
    from pyEDAA.Symbol.Style         import IEEE91Style
 
    class MyStyle(IEEE91Style):
-     def DrawMultiplexer(self, multiplexer, mirrored):
+     def DrawMultiplexer(self, multiplexer):
        body = multiplexer.Body
        return [Rectangle(
          Point2D(body.MinX, body.MinY), Point2D(body.MaxX, body.MinY),

@@ -34,7 +34,7 @@ from pyTooling.Graph.Layout      import PortSide
 
 from pyEDAA.Symbol               import PortKind
 from pyEDAA.Symbol.Combinational import LogicFunction, Gate, AndGate, NandGate, OrGate, NorGate, XorGate, XnorGate, \
-                                        Buffer, Inverter, TristateBuffer, Multiplexer, Demultiplexer
+                                        Buffer, Inverter, TristateBuffer, MultiplexerBase, Multiplexer, Demultiplexer
 
 from tests.unit                  import SymbolTestcase
 
@@ -189,14 +189,45 @@ class Multiplexers(SymbolTestcase):
 		self.assertIs(PortSide.West, demux["a"].Side)
 		self.assertIs(PortSide.East, demux["y2"].Side)
 		self.assertEqual(2, demux.SelectWidth)
+		self.assertEqual(3, demux.DataCount)
+		self.assertEqual(2, demux.InputCount)
+		self.assertEqual(3, demux.OutputCount)
+
+	def test_Hierarchy(self) -> None:
+		mux =   Multiplexer()
+		demux = Demultiplexer()
+
+		self.assertIsInstance(mux, MultiplexerBase)
+		self.assertIsInstance(demux, MultiplexerBase)
+		self.assertNotIsInstance(demux, Multiplexer)
+		self.assertNotIsInstance(mux, Demultiplexer)
+
+	def test_Abstract(self) -> None:
+		with self.assertRaises(AbstractClassError):
+			MultiplexerBase(2, None)
 
 	def test_ParameterChecks(self) -> None:
 		for cls, name in (
 			(Multiplexer,   "inputs"),
 			(Demultiplexer, "outputs")
 		):
-			with self.subTest(cls=cls.__name__):
-				with self.assertRaises(ValueError) as context:
-					cls(1)
+			for argument, exception, message in (
+				(None, ValueError, f"Parameter '{name}' is None."),
+				("2",  TypeError,  f"Parameter '{name}' is not of type 'int'."),
+				(1,    ValueError, f"Parameter '{name}' is less than 2.")
+			):
+				with self.subTest(cls=cls.__name__, message=message):
+					with self.assertRaises(exception) as context:
+						cls(argument)
 
-				self.assertEqual(f"Parameter '{name}' is less than 2.", str(context.exception))
+					self.assertEqual(message, str(context.exception))
+
+			for width, exception, message in (
+				(True, TypeError,  "Parameter 'width' is not of type 'int'."),
+				(0,    ValueError, "Parameter 'width' isn't positive.")
+			):
+				with self.subTest(cls=cls.__name__, message=message):
+					with self.assertRaises(exception) as context:
+						cls(2, width)
+
+					self.assertEqual(message, str(context.exception))

@@ -299,13 +299,21 @@ class Style(metaclass=ExtendedType, slots=True):
 		return self.Reach(gate, port)
 
 	@abstractmethod
-	def DrawMultiplexer(self, multiplexer: Symbol, mirrored: bool) -> list[Element2D[float]]:
+	def DrawMultiplexer(self, multiplexer: Symbol) -> list[Element2D[float]]:
 		"""
-		Return the body of a multiplexer or demultiplexer.
+		Return the body of a multiplexer.
 
-		:param multiplexer: The multiplexer or demultiplexer.
-		:param mirrored:    ``True`` for a demultiplexer: the narrow side is the west side.
+		:param multiplexer: The multiplexer, a :class:`~pyEDAA.Symbol.Combinational.Multiplexer`.
 		:returns:           The outline and texts in the body.
+		"""
+
+	@abstractmethod
+	def DrawDemultiplexer(self, demultiplexer: Symbol) -> list[Element2D[float]]:
+		"""
+		Return the body of a demultiplexer.
+
+		:param demultiplexer: The demultiplexer, a :class:`~pyEDAA.Symbol.Combinational.Demultiplexer`.
+		:returns:             The outline and texts in the body.
 		"""
 
 	def MultiplexerReach(self, multiplexer: Symbol, port: SymbolPort) -> float:
@@ -578,24 +586,37 @@ class IEEE91Style(Style):
 		body = multiplexer._body
 		return min(self._SLANT, (body._maxY - body._minY) / 4)
 
-	def DrawMultiplexer(self, multiplexer: Symbol, mirrored: bool) -> list[Element2D[float]]:
+	def DrawMultiplexer(self, multiplexer: Symbol) -> list[Element2D[float]]:
 		"""
-		Return a multiplexer's trapezoid: the wide side holds the data ports, the narrow side the single port.
+		Return a multiplexer's trapezoid: the wide west side holds the data inputs, the narrow east side the output.
 
-		:param multiplexer: The multiplexer or demultiplexer.
-		:param mirrored:    ``True`` for a demultiplexer: the narrow side is the west side.
+		:param multiplexer: The multiplexer, a :class:`~pyEDAA.Symbol.Combinational.Multiplexer`.
 		:returns:           The trapezoid.
 		"""
-		body = multiplexer._body
-		s =    self._Slant(multiplexer)
-		x0 =   body._minX
-		x1 =   body._maxX
-		y0 =   body._minY
-		y1 =   body._maxY
-		if mirrored:
-			points = (Point2D(x0, y0 + s), Point2D(x1, y0), Point2D(x1, y1), Point2D(x0, y1 - s))
-		else:
-			points = (Point2D(x0, y0), Point2D(x1, y0 + s), Point2D(x1, y1 - s), Point2D(x0, y1))
+		body =   multiplexer._body
+		s =      self._Slant(multiplexer)
+		x0 =     body._minX
+		x1 =     body._maxX
+		y0 =     body._minY
+		y1 =     body._maxY
+		points = (Point2D(x0, y0), Point2D(x1, y0 + s), Point2D(x1, y1 - s), Point2D(x0, y1))
+
+		return [Polygon(points, stroke=self._stroke, fill=self._fill)]
+
+	def DrawDemultiplexer(self, demultiplexer: Symbol) -> list[Element2D[float]]:
+		"""
+		Return a demultiplexer's trapezoid: the narrow west side holds the input, the wide east side the data outputs.
+
+		:param demultiplexer: The demultiplexer, a :class:`~pyEDAA.Symbol.Combinational.Demultiplexer`.
+		:returns:             The trapezoid.
+		"""
+		body =   demultiplexer._body
+		s =      self._Slant(demultiplexer)
+		x0 =     body._minX
+		x1 =     body._maxX
+		y0 =     body._minY
+		y1 =     body._maxY
+		points = (Point2D(x0, y0 + s), Point2D(x1, y0), Point2D(x1, y1), Point2D(x0, y1 - s))
 
 		return [Polygon(points, stroke=self._stroke, fill=self._fill)]
 
@@ -644,15 +665,23 @@ class IEC60617Style(Style):
 		"""
 		return self._Box(gate._body, self._GATE_QUALIFIERS[gate._FUNCTION], True)  # type: ignore[attr-defined]
 
-	def DrawMultiplexer(self, multiplexer: Symbol, mirrored: bool) -> list[Element2D[float]]:
+	def DrawMultiplexer(self, multiplexer: Symbol) -> list[Element2D[float]]:
 		"""
-		Return a multiplexer's rectangle with the qualifying symbol ``MUX``, or ``DX`` for a demultiplexer.
+		Return a multiplexer's rectangle with the qualifying symbol ``MUX``.
 
-		:param multiplexer: The multiplexer or demultiplexer.
-		:param mirrored:    ``True`` for a demultiplexer.
+		:param multiplexer: The multiplexer, a :class:`~pyEDAA.Symbol.Combinational.Multiplexer`.
 		:returns:           The rectangle and the qualifier.
 		"""
-		return self._Box(multiplexer._body, "DX" if mirrored else "MUX", True)
+		return self._Box(multiplexer._body, "MUX", True)
+
+	def DrawDemultiplexer(self, demultiplexer: Symbol) -> list[Element2D[float]]:
+		"""
+		Return a demultiplexer's rectangle with the qualifying symbol ``DX``.
+
+		:param demultiplexer: The demultiplexer, a :class:`~pyEDAA.Symbol.Combinational.Demultiplexer`.
+		:returns:             The rectangle and the qualifier.
+		"""
+		return self._Box(demultiplexer._body, "DX", True)
 
 	def Label(self, symbol: Symbol, port: SymbolPort) -> Nullable[str]:
 		"""
