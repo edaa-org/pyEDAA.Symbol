@@ -37,6 +37,7 @@ The qualifier names the memory's kind and organization, e.g. ``RAM 256×8``.
 from __future__             import annotations
 
 from math                   import ceil, log2
+from typing                 import ClassVar
 
 from pyTooling.Common       import getFullyQualifiedName
 from pyTooling.Decorators   import export, readonly
@@ -56,7 +57,7 @@ class Memory(BlockSymbol):
 	"""
 
 	_depth:     int  #: Number of words.
-	_HEADER = True
+	_HEADER: ClassVar[bool] = True  #: The qualifier and the organization are written in a row at the top.
 
 	_dataWidth: int  #: Number of bits of a word.
 
@@ -168,7 +169,7 @@ class Memory(BlockSymbol):
 class RAM(Memory):
 	"""A single-port RAM: address ``addr``, data ``d``, write enable ``we`` and clock ``clk``, data output ``q``."""
 
-	_QUALIFIER = "RAM"
+	_QUALIFIER: ClassVar[str] = "RAM"  #: Qualifying symbol of a RAM, followed by the organization.
 
 	def __init__(self, depth: int = 256, dataWidth: int = 8) -> None:
 		"""
@@ -207,7 +208,7 @@ class DualPortRAM(Memory):
 	``clk``, data output ``q``.
 	"""
 
-	_QUALIFIER = "RAM"
+	_QUALIFIER: ClassVar[str] = "RAM"  #: Qualifying symbol of a RAM, followed by the organization.
 
 	def __init__(self, depth: int = 256, dataWidth: int = 8) -> None:
 		"""
@@ -244,7 +245,7 @@ class DualPortRAM(Memory):
 class ROM(Memory):
 	"""A synchronous ROM: address ``addr`` and clock ``clk``, data output ``q``."""
 
-	_QUALIFIER = "ROM"
+	_QUALIFIER: ClassVar[str] = "ROM"  #: Qualifying symbol of a ROM, followed by the organization.
 
 	def __init__(self, depth: int = 256, dataWidth: int = 8) -> None:
 		"""
@@ -281,7 +282,7 @@ class FIFO(Memory):
 	flags ``full`` and ``empty``.
 	"""
 
-	_QUALIFIER = "FIFO"
+	_QUALIFIER: ClassVar[str] = "FIFO"  #: Qualifying symbol of a FIFO, followed by the organization.
 
 	def __init__(self, depth: int = 16, dataWidth: int = 8) -> None:
 		"""
@@ -332,7 +333,7 @@ class RegisterFile(Memory):
 	and clock ``clk``; read data ``rd0``, ``rd1``, ....
 	"""
 
-	_QUALIFIER = "RF"
+	_QUALIFIER: ClassVar[str] = "RF"  #: Qualifying symbol of a register file, followed by the organization.
 
 	_readPorts: int  #: Number of read ports.
 

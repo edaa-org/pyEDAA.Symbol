@@ -689,8 +689,8 @@ class Decoder(BlockSymbol):
 	Output ``y<k>`` is active, if ``a`` equals ``k`` (and the decoder is enabled).
 	"""
 
-	_QUALIFIER = "DEC"
-	_HEADER =    True
+	_QUALIFIER: ClassVar[str] =  "DEC"   #: Qualifying symbol of a decoder.
+	_HEADER:    ClassVar[bool] = True    #: The qualifier is written in a row at the top.
 
 	_inputWidth: int   #: Number of bits of the input.
 	_enable:     bool  #: If ``True``, the decoder has an enable input.
@@ -766,8 +766,8 @@ class Encoder(BlockSymbol):
 	Output ``y`` is the index of the highest active input; ``valid`` is active, if any input is active.
 	"""
 
-	_QUALIFIER = "ENC"
-	_HEADER =    True
+	_QUALIFIER: ClassVar[str] =  "ENC"   #: Qualifying symbol of an encoder.
+	_HEADER:    ClassVar[bool] = True    #: The qualifier is written in a row at the top.
 
 	_inputCount: int  #: Number of inputs.
 

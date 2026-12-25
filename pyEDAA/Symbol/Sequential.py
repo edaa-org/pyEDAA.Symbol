@@ -614,8 +614,8 @@ class Counter(ClockedBlock, EdgeTriggeredMixin):
 	side.
 	"""
 
-	_QUALIFIER = "CTR"
-	_HEADER =    True
+	_QUALIFIER: ClassVar[str] =  "CTR"   #: Qualifying symbol of a counter.
+	_HEADER:    ClassVar[bool] = True    #: The qualifier is written in a row at the top.
 
 	_direction: CountDirection  #: Direction of counting.
 	_load:      bool            #: If ``True``, the counter can be loaded with ``d``.
@@ -742,8 +742,8 @@ class ShiftRegister(ClockedBlock, EdgeTriggeredMixin):
 	``rst`` on the south side.
 	"""
 
-	_QUALIFIER = "SRG"
-	_HEADER =    True
+	_QUALIFIER: ClassVar[str] =  "SRG"   #: Qualifying symbol of a shift register.
+	_HEADER:    ClassVar[bool] = True    #: The qualifier is written in a row at the top.
 
 	_direction:      ShiftDirection  #: Direction of shifting.
 	_serialInput:    bool            #: If ``True``, the register has the serial input ``si``.

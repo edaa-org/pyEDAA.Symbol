@@ -38,7 +38,7 @@ from __future__             import annotations
 
 from enum                   import Enum
 from math                   import ceil, log2
-from typing                 import Optional as Nullable
+from typing                 import ClassVar, Optional as Nullable
 
 from pyTooling.Common       import getFullyQualifiedName
 from pyTooling.Decorators   import export, readonly
@@ -199,21 +199,21 @@ class CarryOperator(Operator):
 class Adder(CarryOperator):
 	"""An adder: ``y = a + b + ci``."""
 
-	_QUALIFIER = "+"
+	_QUALIFIER: ClassVar[str] = "+"  #: Qualifying symbol: the sign of the addition.
 
 
 @export
 class Subtractor(CarryOperator):
 	"""A subtractor: ``y = a - b - ci``; the carries are borrows."""
 
-	_QUALIFIER = "−"
+	_QUALIFIER: ClassVar[str] = "−"  #: Qualifying symbol: the sign of the subtraction.
 
 
 @export
 class Multiplier(Operator):
 	"""A multiplier: ``y = a × b``, by default twice as wide as the operands."""
 
-	_QUALIFIER = "×"
+	_QUALIFIER: ClassVar[str] = "×"  #: Qualifying symbol: the sign of the multiplication.
 
 	_resultWidth: int  #: Number of bits of the result.
 
@@ -260,7 +260,7 @@ class Multiplier(Operator):
 class Comparator(Operator):
 	"""A comparator: the one-bit result ``y`` is true, if ``a`` and ``b`` compare by the operation."""
 
-	_QUALIFIER = "COMP"
+	_QUALIFIER: ClassVar[str] = "COMP"  #: Qualifying symbol of a comparator.
 
 	_operation: ComparisonOperation  #: The comparison.
 
@@ -317,7 +317,7 @@ class ALU(Operator):
 	side.
 	"""
 
-	_QUALIFIER = "ALU"
+	_QUALIFIER: ClassVar[str] = "ALU"  #: Qualifying symbol of an arithmetic logic unit.
 
 	_operationWidth: int   #: Number of bits of the operation select.
 	_carryIn:        bool  #: If ``True``, the ALU has the carry input ``ci``.
@@ -417,7 +417,7 @@ class ALU(Operator):
 class Shifter(Operator):
 	"""A shifter (barrel shifter): data ``a`` shifted by amount ``b``, result ``y``."""
 
-	_QUALIFIER = "SHIFT"
+	_QUALIFIER: ClassVar[str] = "SHIFT"  #: Qualifying symbol of a shifter.
 
 	_operation: ShiftOperation  #: The shift or rotation.
 
