@@ -31,9 +31,10 @@
 """
 Sequential (clocked) symbols: flip-flops, latches and registers.
 
-The clock input has a dynamic input indicator (a wedge), and a bubble, if the element is triggered by the falling
-edge. Resets are on the south side, presets on the north side; both are asynchronous or synchronous, and active high or
-active low.
+Flip-flops and latches are storage elements: a flip-flop is triggered by the clock's edge, a latch by the clock's level.
+An edge-triggered clock input has a dynamic input indicator (a wedge), and a bubble, if the element is triggered by the
+falling edge. Resets are on the south side, presets on the north side; both are asynchronous or synchronous, and active
+high or active low.
 """
 from __future__             import annotations
 
@@ -42,7 +43,7 @@ from typing                 import ClassVar, Optional as Nullable
 
 from pyTooling.Common       import getFullyQualifiedName
 from pyTooling.Decorators   import export, readonly
-from pyTooling.MetaClasses  import abstractclass
+from pyTooling.MetaClasses  import ExtendedType, abstractclass, abstractmethod
 from pyTooling.Graph.Layout import PortSide
 
 from pyEDAA.Symbol          import PortDirection, PortKind, SymbolPort, BlockSymbol
@@ -73,20 +74,16 @@ _ClockEdge = ClockEdge
 @abstractclass
 class ClockedBlock(BlockSymbol):
 	"""
-	Abstract base-class of clocked block symbols: a bit width, a clock edge, an optional enable and an optional reset.
+	Abstract base-class of clocked block symbols, triggered by a clock's edge or level: a bit width and an optional reset.
 	"""
 
 	_bitWidth:  int                  #: Number of bits of the data ports.
-	_clockEdge: _ClockEdge           #: Edge of the clock.
-	_enable:    bool                 #: If ``True``, the element has a clock enable.
 	_reset:     Nullable[ResetKind]  #: Kind of the reset input, or ``None`` without reset.
 	_activeLow: bool                 #: If ``True``, the reset and preset inputs are active low.
 
 	def __init__(
 		self,
 		width:     int,
-		clockEdge: ClockEdge,
-		enable:    bool,
 		reset:     Nullable[ResetKind],
 		activeLow: bool
 	) -> None:
@@ -94,16 +91,11 @@ class ClockedBlock(BlockSymbol):
 		Initializes a clocked block symbol.
 
 		:param width:       Number of bits of the data ports.
-		:param clockEdge:   Edge of the clock.
-		:param enable:      If ``True``, the element has a clock enable.
 		:param reset:       Kind of the reset input, or ``None`` without reset.
 		:param activeLow:   If ``True``, the reset and preset inputs are active low.
 		:raises ValueError: If parameter 'width' is None.
 		:raises TypeError:  If parameter 'width' is not of type :class:`int`.
 		:raises ValueError: If parameter 'width' isn't positive.
-		:raises ValueError: If parameter 'clockEdge' is None.
-		:raises TypeError:  If parameter 'clockEdge' is not of type :class:`ClockEdge`.
-		:raises TypeError:  If parameter 'enable' is not of type :class:`bool`.
 		:raises TypeError:  If parameter 'reset' is not of type :class:`ResetKind`.
 		:raises TypeError:  If parameter 'activeLow' is not of type :class:`bool`.
 		"""
@@ -120,18 +112,6 @@ class ClockedBlock(BlockSymbol):
 			ex.add_note(f"Got value '{width}'.")
 			raise ex
 
-		if clockEdge is None:
-			raise ValueError("Parameter 'clockEdge' is None.")
-		elif not isinstance(clockEdge, ClockEdge):
-			ex = TypeError("Parameter 'clockEdge' is not of type 'ClockEdge'.")
-			ex.add_note(f"Got type '{getFullyQualifiedName(clockEdge)}'.")
-			raise ex
-
-		if not isinstance(enable, bool):
-			ex = TypeError("Parameter 'enable' is not of type 'bool'.")
-			ex.add_note(f"Got type '{getFullyQualifiedName(enable)}'.")
-			raise ex
-
 		if reset is not None and not isinstance(reset, ResetKind):
 			ex = TypeError("Parameter 'reset' is not of type 'ResetKind'.")
 			ex.add_note(f"Got type '{getFullyQualifiedName(reset)}'.")
@@ -143,8 +123,6 @@ class ClockedBlock(BlockSymbol):
 			raise ex
 
 		self._bitWidth =  width
-		self._clockEdge = clockEdge
-		self._enable =    enable
 		self._reset =     reset
 		self._activeLow = activeLow
 
@@ -156,24 +134,6 @@ class ClockedBlock(BlockSymbol):
 		:returns: The bit width.
 		"""
 		return self._bitWidth
-
-	@readonly
-	def ClockEdge(self) -> _ClockEdge:
-		"""
-		Read-only property to access the edge of the clock (:attr:`_clockEdge`).
-
-		:returns: The clock edge.
-		"""
-		return self._clockEdge
-
-	@readonly
-	def HasEnable(self) -> bool:
-		"""
-		Read-only property to access, if the element has a clock enable (:attr:`_enable`).
-
-		:returns: ``True``, if port ``en`` exists.
-		"""
-		return self._enable
 
 	@readonly
 	def Reset(self) -> Nullable[ResetKind]:
@@ -210,26 +170,212 @@ class ClockedBlock(BlockSymbol):
 
 
 @export
-@abstractclass
-class FlipFlop(ClockedBlock):
+class EdgeTriggeredMixin(metaclass=ExtendedType, mixin=True):
 	"""
-	Abstract base-class of flip-flops: data inputs, optional enable ``en`` and clock ``clk`` on the west side, output
+	Mixin-class of edge-triggered clocked block symbols: a clock edge, an optional clock enable and the clock ``clk``.
+
+	The clock input has a dynamic input indicator (a wedge), and a bubble, if the element is triggered by the falling
+	edge.
+	"""
+
+	_clockEdge: _ClockEdge  #: Edge of the clock.
+	_enable:    bool        #: If ``True``, the element has a clock enable.
+
+	def __init__(self, clockEdge: ClockEdge, enable: bool) -> None:
+		"""
+		Initializes the clock edge and the clock enable.
+
+		:param clockEdge:   Edge of the clock.
+		:param enable:      If ``True``, the element has a clock enable.
+		:raises ValueError: If parameter 'clockEdge' is None.
+		:raises TypeError:  If parameter 'clockEdge' is not of type :class:`ClockEdge`.
+		:raises TypeError:  If parameter 'enable' is not of type :class:`bool`.
+		"""
+		if clockEdge is None:
+			raise ValueError("Parameter 'clockEdge' is None.")
+		elif not isinstance(clockEdge, ClockEdge):
+			ex = TypeError("Parameter 'clockEdge' is not of type 'ClockEdge'.")
+			ex.add_note(f"Got type '{getFullyQualifiedName(clockEdge)}'.")
+			raise ex
+
+		if not isinstance(enable, bool):
+			ex = TypeError("Parameter 'enable' is not of type 'bool'.")
+			ex.add_note(f"Got type '{getFullyQualifiedName(enable)}'.")
+			raise ex
+
+		self._clockEdge = clockEdge
+		self._enable =    enable
+
+	@readonly
+	def ClockEdge(self) -> _ClockEdge:
+		"""
+		Read-only property to access the edge of the clock (:attr:`_clockEdge`).
+
+		:returns: The clock edge.
+		"""
+		return self._clockEdge
+
+	@readonly
+	def HasEnable(self) -> bool:
+		"""
+		Read-only property to access, if the element has a clock enable (:attr:`_enable`).
+
+		:returns: ``True``, if port ``en`` exists.
+		"""
+		return self._enable
+
+	def _AddClock(self, offset: float) -> None:
+		"""
+		Add the clock input ``clk`` on the west side.
+
+		:param offset: The clock's offset.
+		"""
+		SymbolPort(
+			"clk", PortDirection.In, PortSide.West, offset,
+			kind=PortKind.Clock,
+			inverted=self._clockEdge is ClockEdge.Falling,
+			parent=self
+		)
+
+
+@export
+@abstractclass
+class StorageElement(ClockedBlock):
+	"""
+	Abstract base-class of storage elements (flip-flops and latches): data inputs and the clock on the west side, output
 	``q`` and optional inverted output ``qn`` on the east side, preset ``set`` on the north side and reset ``rst`` on
 	the south side.
 
-	A derived class names its data inputs in :attr:`_DATA_INPUTS`. Each data input and output is :attr:`BitWidth` bits
-	wide.
+	A derived class names its data inputs in :attr:`_DATA_INPUTS` and its clock in :attr:`_CLOCK`, and adds the clock
+	and further control inputs below the data inputs (:meth:`_AddControlInputs`). Each data input and output is
+	:attr:`BitWidth` bits wide.
 	"""
 
 	_QUALIFIER = ""
 
-	_DATA_INPUTS: ClassVar[tuple[str, ...]]          #: Names of the data inputs; the labels are their upper case.
-	_CLOCK:       ClassVar[str] =      "clk"         #: Name of the clock input.
-	_CLOCK_KIND:  ClassVar[PortKind] = PortKind.Clock  #: Kind of the clock input.
-	_BODY_WIDTH:  ClassVar[float] =    36.0          #: Smallest width of the body.
+	_DATA_INPUTS: ClassVar[tuple[str, ...]]  #: Names of the data inputs; the labels are their upper case.
+	_CLOCK:       ClassVar[str]              #: Name of the clock input: a flip-flop's clock, a latch's gate.
+	_BODY_WIDTH:  ClassVar[float] = 36.0     #: Smallest width of the body.
 
 	_preset:         Nullable[ResetKind]  #: Kind of the preset input, or ``None`` without preset.
-	_invertedOutput: bool                 #: If ``True``, the flip-flop has the inverted output ``qn``.
+	_invertedOutput: bool                 #: If ``True``, the element has the inverted output ``qn``.
+
+	def __init__(
+		self,
+		width:          int,
+		reset:          Nullable[ResetKind],
+		preset:         Nullable[ResetKind],
+		activeLow:      bool,
+		invertedOutput: bool
+	) -> None:
+		"""
+		Initializes a storage element.
+
+		:param width:          Number of bits of the data inputs and outputs.
+		:param reset:          Kind of the reset input, or ``None`` without reset.
+		:param preset:         Kind of the preset input, or ``None`` without preset.
+		:param activeLow:      If ``True``, reset and preset are active low.
+		:param invertedOutput: If ``True``, the element has the inverted output ``qn``.
+		:raises ValueError:    If parameter 'width' is None.
+		:raises TypeError:     If parameter 'width' is not of type :class:`int`.
+		:raises ValueError:    If parameter 'width' isn't positive.
+		:raises TypeError:     If parameter 'reset' is not of type :class:`ResetKind`.
+		:raises TypeError:     If parameter 'preset' is not of type :class:`ResetKind`.
+		:raises TypeError:     If parameter 'activeLow' is not of type :class:`bool`.
+		:raises TypeError:     If parameter 'invertedOutput' is not of type :class:`bool`.
+		"""
+		super().__init__(width, reset, activeLow)
+
+		if preset is not None and not isinstance(preset, ResetKind):
+			ex = TypeError("Parameter 'preset' is not of type 'ResetKind'.")
+			ex.add_note(f"Got type '{getFullyQualifiedName(preset)}'.")
+			raise ex
+
+		if not isinstance(invertedOutput, bool):
+			ex = TypeError("Parameter 'invertedOutput' is not of type 'bool'.")
+			ex.add_note(f"Got type '{getFullyQualifiedName(invertedOutput)}'.")
+			raise ex
+
+		self._preset =         preset
+		self._invertedOutput = invertedOutput
+
+	@readonly
+	def Preset(self) -> Nullable[ResetKind]:
+		"""
+		Read-only property to access the kind of the preset input (:attr:`_preset`).
+
+		:returns: The kind, or ``None``, if the element has no preset.
+		"""
+		return self._preset
+
+	@readonly
+	def HasInvertedOutput(self) -> bool:
+		"""
+		Read-only property to access, if the element has the inverted output ``qn`` (:attr:`_invertedOutput`).
+
+		:returns: ``True``, if port ``qn`` exists.
+		"""
+		return self._invertedOutput
+
+	def _AddPorts(self, controls: int) -> None:
+		"""
+		Arrange the storage element and add its ports: data inputs, control inputs, outputs, preset and reset.
+
+		:param controls: Number of control inputs below the data inputs, the clock included.
+		"""
+		west =  len(self._DATA_INPUTS) + controls
+		east =  2 if self._invertedOutput else 1
+		north = 1 if self._preset is not None else 0
+		south = 1 if self._reset is not None else 0
+		self._Arrange(west, east, north, south, self._BODY_WIDTH)
+
+		for index, name in enumerate(self._DATA_INPUTS):
+			offset = self._Offset(PortSide.West, index, west)
+			SymbolPort(name, PortDirection.In, PortSide.West, offset, width=self._bitWidth, label=name.upper(), parent=self)
+
+		self._AddControlInputs(west)
+
+		offset = self._Offset(PortSide.East, 0, east)
+		SymbolPort("q", PortDirection.Out, PortSide.East, offset, width=self._bitWidth, label="Q", parent=self)
+		if self._invertedOutput:
+			offset = self._Offset(PortSide.East, 1, east)
+			SymbolPort(
+				"qn", PortDirection.Out, PortSide.East, offset,
+				inverted=True,
+				width=self._bitWidth,
+				label="Q",
+				parent=self
+			)
+
+		if self._preset is not None:
+			SymbolPort(
+				"set", PortDirection.In, PortSide.North, self._Offset(PortSide.North, 0, 1),
+				kind=PortKind.Set,
+				inverted=self._activeLow,
+				label="S" if self._preset is ResetKind.Asynchronous else "SS",
+				parent=self
+			)
+
+		self._AddReset(self._Offset(PortSide.South, 0, 1))
+
+	@abstractmethod
+	def _AddControlInputs(self, west: int) -> None:
+		"""
+		Add the control inputs at the last positions of the west side; the clock is the last one.
+
+		:param west: Number of ports on the west side.
+		"""
+
+
+@export
+@abstractclass
+class FlipFlop(StorageElement, EdgeTriggeredMixin):
+	"""
+	Abstract base-class of flip-flops, storage elements triggered by the clock's edge: data inputs, optional enable
+	``en`` and clock ``clk`` on the west side.
+	"""
+
+	_CLOCK = "clk"
 
 	def __init__(
 		self,
@@ -263,76 +409,22 @@ class FlipFlop(ClockedBlock):
 		:raises TypeError:     If parameter 'activeLow' is not of type :class:`bool`.
 		:raises TypeError:     If parameter 'invertedOutput' is not of type :class:`bool`.
 		"""
-		super().__init__(width, clockEdge, enable, reset, activeLow)
+		super().__init__(width, reset, preset, activeLow, invertedOutput)
+		EdgeTriggeredMixin.__init__(self, clockEdge, enable)
 
-		if preset is not None and not isinstance(preset, ResetKind):
-			ex = TypeError("Parameter 'preset' is not of type 'ResetKind'.")
-			ex.add_note(f"Got type '{getFullyQualifiedName(preset)}'.")
-			raise ex
+		self._AddPorts(2 if enable else 1)
 
-		if not isinstance(invertedOutput, bool):
-			ex = TypeError("Parameter 'invertedOutput' is not of type 'bool'.")
-			ex.add_note(f"Got type '{getFullyQualifiedName(invertedOutput)}'.")
-			raise ex
+	def _AddControlInputs(self, west: int) -> None:
+		"""
+		Add the optional enable ``en`` and the clock ``clk`` at the last positions of the west side.
 
-		self._preset =         preset
-		self._invertedOutput = invertedOutput
-
-		west = len(self._DATA_INPUTS) + (2 if enable else 1)
-		east = 2 if invertedOutput else 1
-		self._Arrange(west, east, 1 if preset is not None else 0, 1 if reset is not None else 0, self._BODY_WIDTH)
-
-		for index, name in enumerate(self._DATA_INPUTS):
-			offset = self._Offset(PortSide.West, index, west)
-			SymbolPort(name, PortDirection.In, PortSide.West, offset, width=width, label=name.upper(), parent=self)
-
-		if enable:
+		:param west: Number of ports on the west side.
+		"""
+		if self._enable:
 			offset = self._Offset(PortSide.West, west - 2, west)
 			SymbolPort("en", PortDirection.In, PortSide.West, offset, kind=PortKind.Enable, label="EN", parent=self)
 
-		offset = self._Offset(PortSide.West, west - 1, west)
-		SymbolPort(
-			self._CLOCK, PortDirection.In, PortSide.West, offset,
-			kind=self._CLOCK_KIND,
-			inverted=clockEdge is ClockEdge.Falling,
-			label="G" if self._CLOCK_KIND is PortKind.Enable else None,
-			parent=self
-		)
-
-		offset = self._Offset(PortSide.East, 0, east)
-		SymbolPort("q", PortDirection.Out, PortSide.East, offset, width=width, label="Q", parent=self)
-		if invertedOutput:
-			offset = self._Offset(PortSide.East, 1, east)
-			SymbolPort("qn", PortDirection.Out, PortSide.East, offset, inverted=True, width=width, label="Q", parent=self)
-
-		if preset is not None:
-			SymbolPort(
-				"set", PortDirection.In, PortSide.North, self._Offset(PortSide.North, 0, 1),
-				kind=PortKind.Set,
-				inverted=activeLow,
-				label="S" if preset is ResetKind.Asynchronous else "SS",
-				parent=self
-			)
-
-		self._AddReset(self._Offset(PortSide.South, 0, 1))
-
-	@readonly
-	def Preset(self) -> Nullable[ResetKind]:
-		"""
-		Read-only property to access the kind of the preset input (:attr:`_preset`).
-
-		:returns: The kind, or ``None``, if the flip-flop has no preset.
-		"""
-		return self._preset
-
-	@readonly
-	def HasInvertedOutput(self) -> bool:
-		"""
-		Read-only property to access, if the flip-flop has the inverted output ``qn`` (:attr:`_invertedOutput`).
-
-		:returns: ``True``, if port ``qn`` exists.
-		"""
-		return self._invertedOutput
+		self._AddClock(self._Offset(PortSide.West, west - 1, west))
 
 
 @export
@@ -404,16 +496,18 @@ class Register(DFlipFlop):
 
 
 @export
-class Latch(FlipFlop):
+class Latch(StorageElement):
 	"""
-	A D latch: data input ``d`` and gate ``g`` (an enable without wedge) on the west side, output ``q`` on the east side.
+	A D latch, a storage element triggered by the clock's level: data input ``d`` and gate ``g`` (a clock without wedge)
+	on the west side.
 
 	The latch is transparent while the gate is active.
 	"""
 
 	_DATA_INPUTS = ("d", )
 	_CLOCK =       "g"
-	_CLOCK_KIND =  PortKind.Enable
+
+	_gateActiveLow: bool  #: If ``True``, the latch is transparent while the gate is low.
 
 	def __init__(
 		self,
@@ -443,16 +537,36 @@ class Latch(FlipFlop):
 		:raises TypeError:     If parameter 'activeLow' is not of type :class:`bool`.
 		:raises TypeError:     If parameter 'invertedOutput' is not of type :class:`bool`.
 		"""
-		super().__init__(
-			width,
-			clockEdge=ClockEdge.Falling if gateActiveLow is True else ClockEdge.Rising,
-			reset=reset,
-			preset=preset,
-			activeLow=activeLow,
-			invertedOutput=invertedOutput
-		)
+		super().__init__(width, reset, preset, activeLow, invertedOutput)
 
 		if not isinstance(gateActiveLow, bool):
 			ex = TypeError("Parameter 'gateActiveLow' is not of type 'bool'.")
 			ex.add_note(f"Got type '{getFullyQualifiedName(gateActiveLow)}'.")
 			raise ex
+
+		self._gateActiveLow = gateActiveLow
+
+		self._AddPorts(1)
+
+	@readonly
+	def GateActiveLow(self) -> bool:
+		"""
+		Read-only property to access, if the latch is transparent while the gate is low (:attr:`_gateActiveLow`).
+
+		:returns: ``True``, if the gate has a bubble.
+		"""
+		return self._gateActiveLow
+
+	def _AddControlInputs(self, west: int) -> None:
+		"""
+		Add the gate ``g`` at the last position of the west side.
+
+		:param west: Number of ports on the west side.
+		"""
+		SymbolPort(
+			"g", PortDirection.In, PortSide.West, self._Offset(PortSide.West, west - 1, west),
+			kind=PortKind.Enable,
+			inverted=self._gateActiveLow,
+			label="G",
+			parent=self
+		)

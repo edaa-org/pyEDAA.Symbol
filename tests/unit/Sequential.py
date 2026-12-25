@@ -29,10 +29,12 @@
 # ==================================================================================================================== #
 #
 """Unit tests of :mod:`pyEDAA.Symbol.Sequential`."""
+from pyTooling.MetaClasses    import AbstractClassError
 from pyTooling.Graph.Layout   import PortSide
 
 from pyEDAA.Symbol            import PortKind
-from pyEDAA.Symbol.Sequential import ClockEdge, ResetKind, DFlipFlop, TFlipFlop, JKFlipFlop, Register, Latch
+from pyEDAA.Symbol.Sequential import ClockEdge, ResetKind, StorageElement, FlipFlop, DFlipFlop, TFlipFlop, JKFlipFlop, \
+                                     Register, Latch
 
 from tests.unit               import SymbolTestcase
 
@@ -53,6 +55,8 @@ class FlipFlops(SymbolTestcase):
 		self.assertEqual("D", flipflop["d"].Label)
 		self.assertIsNone(flipflop.Reset)
 		self.assertIsNone(flipflop.Preset)
+		self.assertIsInstance(flipflop, FlipFlop)
+		self.assertIsInstance(flipflop, StorageElement)
 
 	def test_DFlipFlop_AllPorts(self) -> None:
 		flipflop = DFlipFlop(
@@ -99,6 +103,43 @@ class FlipFlops(SymbolTestcase):
 		self.assertIs(PortKind.Enable, latch["g"].Kind)
 		self.assertEqual("G", latch["g"].Label)
 		self.assertTrue(latch["g"].Inverted)
+		self.assertTrue(latch.GateActiveLow)
+		self.assertIsInstance(latch, StorageElement)
+		self.assertNotIsInstance(latch, FlipFlop)
+
+	def test_Latch_AllPorts(self) -> None:
+		latch = Latch(
+			4,
+			reset=ResetKind.Synchronous,
+			preset=ResetKind.Asynchronous,
+			activeLow=True,
+			invertedOutput=True
+		)
+
+		self.assertPortNames(latch, "d g q qn set rst")
+		self.assertEqual(4, latch.BitWidth)
+		self.assertFalse(latch.GateActiveLow)
+		self.assertFalse(latch["g"].Inverted)
+		self.assertTrue(latch.HasInvertedOutput)
+		self.assertIs(ResetKind.Synchronous, latch.Reset)
+		self.assertIs(ResetKind.Asynchronous, latch.Preset)
+		self.assertEqual("S", latch["set"].Label)
+		self.assertEqual("SR", latch["rst"].Label)
+		self.assertTrue(latch["set"].Inverted)
+		self.assertTrue(latch["rst"].Inverted)
+
+	def test_Latch_ParameterChecks(self) -> None:
+		with self.assertRaises(TypeError) as context:
+			Latch(gateActiveLow=1)
+
+		self.assertEqual("Parameter 'gateActiveLow' is not of type 'bool'.", str(context.exception))
+
+	def test_Abstract(self) -> None:
+		with self.assertRaises(AbstractClassError):
+			StorageElement(1, None, None, False, False)
+
+		with self.assertRaises(AbstractClassError):
+			FlipFlop()
 
 	def test_ParameterChecks(self) -> None:
 		for keywords, exception, message in (

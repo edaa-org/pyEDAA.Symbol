@@ -58,7 +58,7 @@ from pyTooling.Graph.Layout        import PortSide
 
 from pyEDAA.Symbol                 import PortDirection, PortKind, Symbol, SymbolPort, BlockSymbol
 from pyEDAA.Symbol.Combinational   import LogicFunction
-from pyEDAA.Symbol.Sequential      import ResetKind, FlipFlop
+from pyEDAA.Symbol.Sequential      import ResetKind, StorageElement
 
 __all__ = ["KAPPA"]
 
@@ -666,7 +666,7 @@ class IEC60617Style(Style):
 		:param port:   The symbol's port.
 		:returns:      The label, or ``None`` for no label.
 		"""
-		if isinstance(symbol, FlipFlop):
+		if isinstance(symbol, StorageElement):
 			if port._name == symbol._CLOCK:
 				return "C1"
 			elif port._kind is PortKind.Data and port._direction is PortDirection.In:

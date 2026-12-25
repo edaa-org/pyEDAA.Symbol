@@ -39,3 +39,7 @@ Glossary
 
    Qualifying symbol
      The text in a rectangular symbol, naming its function: ``&`` (AND), ``≥1`` (OR), ``=1`` (XOR), ``1`` (buffer).
+
+   Storage element
+     An element storing its data inputs: a flip-flop, triggered by the clock's edge, or a latch, triggered by the
+     clock's level (:class:`~pyEDAA.Symbol.Sequential.StorageElement`).
