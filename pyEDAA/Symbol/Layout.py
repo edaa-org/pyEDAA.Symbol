@@ -31,18 +31,21 @@
 """
 Adapters between symbols and the graph layouts and drawings of :mod:`pyTooling.Graph.Layout`.
 
-A vertex, whose value is a :class:`~pyEDAA.Symbol.Symbol`, is laid out as the symbol's box with the symbol's ports at
-fixed positions. An edge names the ports it connects by its key-value pairs ``sourcePort`` and ``destinationPort``.
+A :class:`LayoutAdapter` lays out a vertex, whose value is a :class:`~pyEDAA.Symbol.Symbol`, as the symbol's box with
+the symbol's ports at fixed positions; its methods are the callbacks of a layout. An edge names the ports it connects
+by its key-value pairs ``sourcePort`` and ``destinationPort``. A :class:`SymbolCanvasBuilder` draws the laid out
+symbols in a style.
 
 .. code-block:: python
 
    from pyTooling.Graph.Layout.Layered import LayeredLayout, LayoutDirection
-   from pyEDAA.Symbol.Layout           import layoutLabel, layoutSize, layoutPorts, layoutEdgePort, SymbolCanvasBuilder
+   from pyEDAA.Symbol.Layout           import LayoutAdapter, SymbolCanvasBuilder
    from pyEDAA.Symbol.Style            import IEEE91Style
 
-   layout = LayeredLayout(
+   adapter = LayoutAdapter()
+   layout =  LayeredLayout(
      direction=LayoutDirection.LeftToRight,
-     label=layoutLabel, size=layoutSize, ports=layoutPorts, edgePort=layoutEdgePort
+     label=adapter.Label, size=adapter.Size, ports=adapter.Ports, edgePort=adapter.EdgePort
    ).Compute(graph)
    canvas = SymbolCanvasBuilder(IEEE91Style()).Build(layout)
 """
@@ -52,6 +55,7 @@ from typing                        import Hashable, Iterable, Optional as Nullab
 
 from pyTooling.Common              import getFullyQualifiedName
 from pyTooling.Decorators          import export, readonly
+from pyTooling.MetaClasses         import ExtendedType
 from pyTooling.Cartesian2D         import Size2D, Point2D, Corner
 from pyTooling.Cartesian2D.Shapes  import Shape
 from pyTooling.Cartesian2D.Drawing import RGBAColor, LineStyle, Stroke, Fill
@@ -69,72 +73,133 @@ _Style = Style
 
 
 @export
-def layoutLabel(vertex: Vertex) -> str:
+class LayoutAdapter(metaclass=ExtendedType, slots=True):
 	"""
-	Return a vertex' label for a graph layout: none for a symbol, which draws its own texts.
+	Adapter between a graph, whose vertices hold symbols as values, and a graph layout.
 
-	:param vertex: The vertex.
-	:returns:      An empty text for a symbol, which takes no room in the box; else the vertex' value, its ID, or an
-	               empty text, like the layout's default.
+	Its methods are the callbacks of :class:`~pyTooling.Graph.Layout.Layered.LayeredLayout`: :meth:`Label` for parameter
+	``label``, :meth:`Size` for ``size``, :meth:`Ports` for ``ports`` and :meth:`EdgePort` for ``edgePort``. A vertex,
+	whose value is a :class:`~pyEDAA.Symbol.Symbol`, is laid out as the symbol's box with the symbol's ports at fixed
+	positions; any other vertex as the layout's default. An edge names the ports it connects by two key-value pairs,
+	``sourcePort`` and ``destinationPort`` by default.
+
+	A derived class overrides a method to adapt it, e.g. :meth:`Label` to give the symbols' vertices a label.
 	"""
-	value = vertex.Value
-	if isinstance(value, Symbol):
+
+	_sourcePortKey:      str  #: Key of an edge's key-value pair naming the port at the edge's source.
+	_destinationPortKey: str  #: Key of an edge's key-value pair naming the port at the edge's destination.
+
+	def __init__(self, *, sourcePortKey: str = "sourcePort", destinationPortKey: str = "destinationPort") -> None:
+		"""
+		Initializes an adapter with the keys of the edges' key-value pairs naming the ports.
+
+		:param sourcePortKey:      Optional, key of an edge's key-value pair naming the port at the edge's source.
+		                           Default: ``"sourcePort"``.
+		:param destinationPortKey: Optional, key of an edge's key-value pair naming the port at the edge's destination.
+		                           Default: ``"destinationPort"``.
+		:raises ValueError:        If parameter 'sourcePortKey' is None.
+		:raises TypeError:         If parameter 'sourcePortKey' is not of type :class:`str`.
+		:raises ValueError:        If parameter 'sourcePortKey' is empty.
+		:raises ValueError:        If parameter 'destinationPortKey' is None.
+		:raises TypeError:         If parameter 'destinationPortKey' is not of type :class:`str`.
+		:raises ValueError:        If parameter 'destinationPortKey' is empty.
+		"""
+		for name, key in (
+			("sourcePortKey",      sourcePortKey),
+			("destinationPortKey", destinationPortKey)
+		):
+			if key is None:
+				raise ValueError(f"Parameter '{name}' is None.")
+			elif not isinstance(key, str):
+				ex = TypeError(f"Parameter '{name}' is not of type 'str'.")
+				ex.add_note(f"Got type '{getFullyQualifiedName(key)}'.")
+				raise ex
+			elif key == "":
+				raise ValueError(f"Parameter '{name}' is empty.")
+
+		self._sourcePortKey =      sourcePortKey
+		self._destinationPortKey = destinationPortKey
+
+	@readonly
+	def SourcePortKey(self) -> str:
+		"""
+		Read-only property to access the key naming the port at an edge's source (:attr:`_sourcePortKey`).
+
+		:returns: The key of the edge's key-value pair.
+		"""
+		return self._sourcePortKey
+
+	@readonly
+	def DestinationPortKey(self) -> str:
+		"""
+		Read-only property to access the key naming the port at an edge's destination (:attr:`_destinationPortKey`).
+
+		:returns: The key of the edge's key-value pair.
+		"""
+		return self._destinationPortKey
+
+	def Label(self, vertex: Vertex) -> str:
+		"""
+		Return a vertex' label for a graph layout: none for a symbol, which draws its own texts.
+
+		:param vertex: The vertex.
+		:returns:      An empty text for a symbol, which takes no room in the box; else the vertex' value, its ID, or an
+		               empty text, like the layout's default.
+		"""
+		value = vertex._value
+		if isinstance(value, Symbol):
+			return ""
+		elif value is not None:
+			return str(value)
+		elif vertex._id is not None:
+			return str(vertex._id)
+
 		return ""
-	elif value is not None:
-		return str(value)
-	elif vertex.ID is not None:
-		return str(vertex.ID)
 
-	return ""
+	def Size(self, vertex: Vertex) -> Nullable[Size2D[float]]:
+		"""
+		Return a vertex' box size for a graph layout.
 
+		:param vertex: The vertex.
+		:returns:      The symbol's box size (:meth:`Symbol.LayoutSize <pyEDAA.Symbol.Symbol.LayoutSize>`), or ``None``
+		               for the layout's default size of a vertex, whose value is no symbol.
+		"""
+		value = vertex._value
+		if isinstance(value, Symbol):
+			return value.LayoutSize()
 
-@export
-def layoutSize(vertex: Vertex) -> Nullable[Size2D[float]]:
-	"""
-	Return a vertex' box size for a graph layout.
+		return None
 
-	:param vertex: The vertex.
-	:returns:      The symbol's box size (:meth:`Symbol.LayoutSize <pyEDAA.Symbol.Symbol.LayoutSize>`), or ``None``
-	               for a vertex, whose value is no symbol.
-	"""
-	value = vertex.Value
-	if isinstance(value, Symbol):
-		return value.LayoutSize()
+	def Ports(self, vertex: Vertex) -> Nullable[dict[str, Port]]:
+		"""
+		Return a vertex' named ports for a graph layout.
 
-	return None
+		:param vertex: The vertex.
+		:returns:      The symbol's ports at fixed positions
+		               (:meth:`Symbol.LayoutPorts <pyEDAA.Symbol.Symbol.LayoutPorts>`), or ``None`` for a vertex without
+		               named ports, whose value is no symbol.
+		"""
+		value = vertex._value
+		if isinstance(value, Symbol):
+			return value.LayoutPorts()
 
+		return None
 
-@export
-def layoutPorts(vertex: Vertex) -> Nullable[dict[str, Port]]:
-	"""
-	Return a vertex' named ports for a graph layout.
+	def EdgePort(self, vertex: Vertex, edge: Edge) -> Nullable[Hashable]:
+		"""
+		Return the name of the port an edge connects at a vertex.
 
-	:param vertex: The vertex.
-	:returns:      The symbol's ports at fixed positions (:meth:`Symbol.LayoutPorts <pyEDAA.Symbol.Symbol.LayoutPorts>`),
-	               or ``None`` for a vertex, whose value is no symbol.
-	"""
-	value = vertex.Value
-	if isinstance(value, Symbol):
-		return value.LayoutPorts()
+		:param vertex: The vertex: the edge's source or destination.
+		:param edge:   The edge.
+		:returns:      The value of the edge's key-value pair :attr:`SourcePortKey` at its source,
+		               :attr:`DestinationPortKey` at its destination, or ``None`` for no named port, if the edge has no
+		               such pair.
+		"""
+		key = self._sourcePortKey if vertex is edge._source else self._destinationPortKey
+		if key in edge:
+			return edge[key]  # type: ignore[no-any-return]
 
-	return None
-
-
-@export
-def layoutEdgePort(vertex: Vertex, edge: Edge) -> Nullable[Hashable]:
-	"""
-	Return the name of the port an edge connects at a vertex.
-
-	:param vertex: The vertex: the edge's source or destination.
-	:param edge:   The edge.
-	:returns:      The edge's key-value pair ``sourcePort`` at its source, ``destinationPort`` at its destination, or
-	               ``None``, if the edge has no such pair.
-	"""
-	key = "sourcePort" if vertex is edge.Source else "destinationPort"
-	if key in edge:
-		return edge[key]  # type: ignore[no-any-return]
-
-	return None
+		return None
 
 
 @export

@@ -37,7 +37,7 @@ from pyTooling.Graph.Layout.Layered import LayeredLayout
 
 from pyEDAA.Symbol.Combinational    import Multiplexer
 from pyEDAA.Symbol.Sequential       import Register
-from pyEDAA.Symbol.Layout           import layoutLabel, layoutSize, layoutPorts, layoutEdgePort, SymbolCanvasBuilder
+from pyEDAA.Symbol.Layout           import LayoutAdapter, SymbolCanvasBuilder
 from pyEDAA.Symbol.Style            import IEC60617Style
 
 from tests.unit                     import SymbolTestcase
@@ -59,27 +59,50 @@ class Layout(SymbolTestcase):
 		reg.EdgeToVertex(other, keyValuePairs={"sourcePort": "q"})
 		return graph, mux, reg, other
 
-	def test_Adapters(self) -> None:
+	def test_Adapter(self) -> None:
 		graph, mux, reg, other = self._Graph()
-		edge = next(iter(mux.IterateOutboundEdges()))
+		edge =    next(iter(mux.IterateOutboundEdges()))
+		adapter = LayoutAdapter()
 
-		self.assertEqual("", layoutLabel(mux))
-		self.assertEqual("other", layoutLabel(other))
-		self.assertEqual(mux.Value.Width, layoutSize(mux).Width)
-		self.assertIsNone(layoutSize(other))
-		self.assertListEqual(["d0", "d1", "sel", "y"], list(layoutPorts(mux)))
-		self.assertIsNone(layoutPorts(other))
-		self.assertEqual("y", layoutEdgePort(mux, edge))
-		self.assertEqual("d", layoutEdgePort(reg, edge))
+		self.assertEqual("sourcePort", adapter.SourcePortKey)
+		self.assertEqual("destinationPort", adapter.DestinationPortKey)
+		self.assertEqual("", adapter.Label(mux))
+		self.assertEqual("other", adapter.Label(other))
+		self.assertEqual(mux.Value.Width, adapter.Size(mux).Width)
+		self.assertIsNone(adapter.Size(other))
+		self.assertListEqual(["d0", "d1", "sel", "y"], list(adapter.Ports(mux)))
+		self.assertIsNone(adapter.Ports(other))
+		self.assertEqual("y", adapter.EdgePort(mux, edge))
+		self.assertEqual("d", adapter.EdgePort(reg, edge))
+
+	def test_Adapter_Keys(self) -> None:
+		graph =   Graph()
+		mux =     Vertex(vertexID="u_mux", value=Multiplexer(), graph=graph)
+		reg =     Vertex(vertexID="u_reg", value=Register(), graph=graph)
+		edge =    mux.EdgeToVertex(reg, keyValuePairs={"from": "y", "to": "d", "sourcePort": "d0"})
+		adapter = LayoutAdapter(sourcePortKey="from", destinationPortKey="to")
+
+		self.assertEqual("y", adapter.EdgePort(mux, edge))
+		self.assertEqual("d", adapter.EdgePort(reg, edge))
+
+	def test_Adapter_Derived(self) -> None:
+		class LabeledAdapter(LayoutAdapter):
+			def Label(self, vertex: Vertex) -> str:
+				return str(vertex.ID)
+
+		graph, mux, reg, other = self._Graph()
+
+		self.assertEqual("u_mux", LabeledAdapter().Label(mux))
 
 	def test_LayeredLayout(self) -> None:
 		graph, mux, reg, other = self._Graph()
-		layout = LayeredLayout(
+		adapter = LayoutAdapter()
+		layout =  LayeredLayout(
 			direction=LayoutDirection.LeftToRight,
-			label=layoutLabel,
-			size=layoutSize,
-			ports=layoutPorts,
-			edgePort=layoutEdgePort
+			label=adapter.Label,
+			size=adapter.Size,
+			ports=adapter.Ports,
+			edgePort=adapter.EdgePort
 		).Compute(graph)
 
 		for vertex in (mux, reg):
@@ -104,3 +127,16 @@ class Layout(SymbolTestcase):
 					SymbolCanvasBuilder(argument)
 
 				self.assertEqual(message, str(context.exception))
+
+	def test_Adapter_ParameterChecks(self) -> None:
+		for name in ("sourcePortKey", "destinationPortKey"):
+			for argument, exception, message in (
+				(None, ValueError, f"Parameter '{name}' is None."),
+				(1,    TypeError,  f"Parameter '{name}' is not of type 'str'."),
+				("",   ValueError, f"Parameter '{name}' is empty.")
+			):
+				with self.subTest(message=message):
+					with self.assertRaises(exception) as context:
+						LayoutAdapter(**{name: argument})
+
+					self.assertEqual(message, str(context.exception))
