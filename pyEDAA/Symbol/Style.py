@@ -453,7 +453,7 @@ class Style(metaclass=ExtendedType, slots=True):
 		:returns:      ``True``, if the port is the first output or the first port of its side and width, whose width
 		               differs from the first output's.
 		"""
-		outputs = symbol.Outputs
+		outputs = symbol._outputPorts
 		if len(outputs) > 0:
 			main = outputs[0]
 			if port is main:

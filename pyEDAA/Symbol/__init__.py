@@ -239,8 +239,8 @@ class SymbolPort(metaclass=ExtendedType, slots=True):
 				ex.add_note(f"Got port name '{name}'.")
 				raise ex
 
-			self._parent =        parent
-			parent._ports[name] = self
+			self._parent = parent
+			parent._AddPort(self)
 
 	@readonly
 	def Parent(self) -> Nullable[Symbol]:
@@ -401,10 +401,13 @@ class Symbol(metaclass=ExtendedType, slots=True):
 	_LEAD:   ClassVar[float] = 8.0   #: Length of a lead between the box and the body.
 	_BUBBLE: ClassVar[float] = 3.0   #: Radius of an inversion bubble.
 
-	_width:  float                   #: Width of the symbol's box.
-	_height: float                   #: Height of the symbol's box.
-	_body:   BoundingBox2D[float]    #: The area of the box, the outline is drawn in.
-	_ports:  dict[str, SymbolPort]   #: The ports, by name, in the order they were added.
+	_width:       float                  #: Width of the symbol's box.
+	_height:      float                  #: Height of the symbol's box.
+	_body:        BoundingBox2D[float]   #: The area of the box, the outline is drawn in.
+	_ports:       dict[str, SymbolPort]  #: The ports, by name, in the order they were added.
+	_inputPorts:  list[SymbolPort]       #: The ports of direction ``In``, in the order they were added.
+	_outputPorts: list[SymbolPort]       #: The ports of direction ``Out``, in the order they were added.
+	_inOutPorts:  list[SymbolPort]       #: The ports of direction ``InOut``, in the order they were added.
 
 	def __init__(self) -> None:
 		"""
@@ -412,10 +415,13 @@ class Symbol(metaclass=ExtendedType, slots=True):
 
 		A derived class checks its parameters, then sets the box and the body it computes from them, and adds the ports.
 		"""
-		self._width =  0.0
-		self._height = 0.0
-		self._body =   BoundingBox2D(0.0, 0.0, 0.0, 0.0)
-		self._ports =  {}
+		self._width =       0.0
+		self._height =      0.0
+		self._body =        BoundingBox2D(0.0, 0.0, 0.0, 0.0)
+		self._ports =       {}
+		self._inputPorts =  []
+		self._outputPorts = []
+		self._inOutPorts =  []
 
 	@readonly
 	def Width(self) -> float:
@@ -463,22 +469,61 @@ class Symbol(metaclass=ExtendedType, slots=True):
 		return self._ports
 
 	@readonly
-	def Inputs(self) -> tuple[SymbolPort, ...]:
+	def InputPorts(self) -> tuple[SymbolPort, ...]:
 		"""
-		Read-only property to return the input ports.
+		Read-only property to return the input ports (:attr:`_inputPorts`).
 
-		:returns: The ports of direction :attr:`PortDirection.In <pyEDAA.Symbol.PortDirection.In>`.
+		:returns: The ports of direction :attr:`PortDirection.In <pyEDAA.Symbol.PortDirection.In>`, in the order the
+		          symbol added them.
 		"""
-		return tuple(port for port in self._ports.values() if port._direction is PortDirection.In)
+		return tuple(self._inputPorts)
 
 	@readonly
-	def Outputs(self) -> tuple[SymbolPort, ...]:
+	def OutputPorts(self) -> tuple[SymbolPort, ...]:
 		"""
-		Read-only property to return the output ports.
+		Read-only property to return the output ports (:attr:`_outputPorts`).
 
-		:returns: The ports of direction :attr:`PortDirection.Out <pyEDAA.Symbol.PortDirection.Out>`.
+		:returns: The ports of direction :attr:`PortDirection.Out <pyEDAA.Symbol.PortDirection.Out>`, in the order the
+		          symbol added them.
 		"""
-		return tuple(port for port in self._ports.values() if port._direction is PortDirection.Out)
+		return tuple(self._outputPorts)
+
+	@readonly
+	def InOutPorts(self) -> tuple[SymbolPort, ...]:
+		"""
+		Read-only property to return the bidirectional ports (:attr:`_inOutPorts`).
+
+		:returns: The ports of direction :attr:`PortDirection.InOut <pyEDAA.Symbol.PortDirection.InOut>`, in the order
+		          the symbol added them.
+		"""
+		return tuple(self._inOutPorts)
+
+	@readonly
+	def InputCount(self) -> int:
+		"""
+		Read-only property to return the number of input ports.
+
+		:returns: The number of ports in :attr:`_inputPorts`.
+		"""
+		return len(self._inputPorts)
+
+	@readonly
+	def OutputCount(self) -> int:
+		"""
+		Read-only property to return the number of output ports.
+
+		:returns: The number of ports in :attr:`_outputPorts`.
+		"""
+		return len(self._outputPorts)
+
+	@readonly
+	def InOutCount(self) -> int:
+		"""
+		Read-only property to return the number of bidirectional ports.
+
+		:returns: The number of ports in :attr:`_inOutPorts`.
+		"""
+		return len(self._inOutPorts)
 
 	def __getitem__(self, name: str) -> SymbolPort:
 		"""
@@ -514,6 +559,22 @@ class Symbol(metaclass=ExtendedType, slots=True):
 		:returns: The number of ports.
 		"""
 		return len(self._ports)
+
+	def _AddPort(self, port: SymbolPort) -> None:
+		"""
+		Register a port, which names the symbol as its parent: by name and in the list of its direction.
+
+		:param port: The port.
+		"""
+		self._ports[port._name] = port
+
+		direction = port._direction
+		if direction is PortDirection.In:
+			self._inputPorts.append(port)
+		elif direction is PortDirection.Out:
+			self._outputPorts.append(port)
+		else:
+			self._inOutPorts.append(port)
 
 	def LayoutSize(self) -> Size2D[float]:
 		"""

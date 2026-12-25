@@ -137,8 +137,12 @@ class Symbols(Testcase):
 		self.assertIn("i2", gate)
 		self.assertNotIn("i3", gate)
 		self.assertListEqual(["i0", "i1", "i2", "y"], [port.Name for port in gate])
-		self.assertTupleEqual(("i0", "i1", "i2"), tuple(port.Name for port in gate.Inputs))
-		self.assertTupleEqual(("y", ), tuple(port.Name for port in gate.Outputs))
+		self.assertTupleEqual(("i0", "i1", "i2"), tuple(port.Name for port in gate.InputPorts))
+		self.assertTupleEqual(("y", ), tuple(port.Name for port in gate.OutputPorts))
+		self.assertTupleEqual((), gate.InOutPorts)
+		self.assertEqual(3, gate.InputCount)
+		self.assertEqual(1, gate.OutputCount)
+		self.assertEqual(0, gate.InOutCount)
 		self.assertIs(gate, gate["y"].Parent)
 
 	def test_Size(self) -> None:

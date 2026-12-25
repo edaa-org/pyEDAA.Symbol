@@ -78,7 +78,6 @@ class Gate(Symbol):
 	_INVERTED:   ClassVar[bool]           #: If ``True``, the output is inverted (NAND, NOR, XNOR, inverter).
 	_MIN_INPUTS: ClassVar[int] = 2        #: Smallest number of inputs.
 
-	_inputCount:     int            #: Number of inputs.
 	_invertedInputs: frozenset[int] #: Indices of the inverted inputs.
 	_bitWidth:       int            #: Number of bits of each port.
 
@@ -142,7 +141,6 @@ class Gate(Symbol):
 			ex.add_note(f"Got value '{width}'.")
 			raise ex
 
-		self._inputCount =     inputs
 		self._invertedInputs = frozenset(inverted)
 		self._bitWidth =       width
 
@@ -185,15 +183,6 @@ class Gate(Symbol):
 		:returns: ``True`` for NAND, NOR, XNOR gates and inverters.
 		"""
 		return self._INVERTED
-
-	@readonly
-	def InputCount(self) -> int:
-		"""
-		Read-only property to access the number of inputs (:attr:`_inputCount`).
-
-		:returns: The number of inputs.
-		"""
-		return self._inputCount
 
 	@readonly
 	def InvertedInputs(self) -> frozenset[int]:
