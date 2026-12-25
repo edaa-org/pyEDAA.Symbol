@@ -129,10 +129,14 @@ Families
 The symbols are grouped in modules:
 
 :ref:`COMBINATIONAL`
-  |rarr| logic gates, tristate buffers, multiplexers and demultiplexers.
+  |rarr| logic gates, tristate buffers, multiplexers, demultiplexers, decoders and encoders.
 :ref:`SEQUENTIAL`
-  |rarr| flip-flops, latches and registers.
+  |rarr| flip-flops, latches, registers, counters and shift registers.
+:ref:`ARITHMETIC`
+  |rarr| adders, subtractors, multipliers, comparators, ALUs and shifters.
+:ref:`MEMORY`
+  |rarr| RAMs, ROMs, FIFOs and register files.
 
-A symbol drawn as a rectangle with a qualifying symbol, like a flip-flop, is a
+A symbol drawn as a rectangle with a qualifying symbol, like a counter or a RAM, is a
 :class:`~pyEDAA.Symbol.BlockSymbol`.
 

@@ -22,12 +22,13 @@ A derived adapter overrides a method to change it, e.g. :meth:`~pyEDAA.Symbol.La
 it.
 
 .. pytooling:canvas::
-   :caption: A multiplexer, a register and an AND gate laid out by LayeredLayout and drawn in the IEEE Std 91 style.
+   :caption: An accumulator laid out by LayeredLayout and drawn in the IEEE Std 91 style.
    :margin:  4
 
    from pyTooling.Graph                import Graph, Vertex
    from pyTooling.Graph.Layout         import LayoutDirection
    from pyTooling.Graph.Layout.Layered import LayeredLayout
+   from pyEDAA.Symbol.Arithmetic       import Adder
    from pyEDAA.Symbol.Combinational    import Multiplexer, AndGate
    from pyEDAA.Symbol.Sequential       import Register, ResetKind
    from pyEDAA.Symbol.Layout           import LayoutAdapter, SymbolCanvasBuilder
@@ -35,9 +36,11 @@ it.
 
    graph = Graph()
    mux =   Vertex(vertexID="u_mux", value=Multiplexer(2, bits=8), graph=graph)
+   add =   Vertex(vertexID="u_add", value=Adder(8, carryOut=True), graph=graph)
    acc =   Vertex(vertexID="u_acc", value=Register(8, enable=True, reset=ResetKind.Asynchronous), graph=graph)
    en =    Vertex(vertexID="u_en", value=AndGate(), graph=graph)
-   mux.EdgeToVertex(acc, keyValuePairs={"sourcePort": "y", "destinationPort": "d"})
+   mux.EdgeToVertex(add, keyValuePairs={"sourcePort": "y", "destinationPort": "a"})
+   add.EdgeToVertex(acc, keyValuePairs={"sourcePort": "y", "destinationPort": "d"})
    en.EdgeToVertex(acc, keyValuePairs={"sourcePort": "y", "destinationPort": "en"})
 
    adapter = LayoutAdapter()

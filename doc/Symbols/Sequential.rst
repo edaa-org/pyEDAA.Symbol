@@ -49,3 +49,39 @@ the output ``q``, an optional inverted output ``qn``, an optional reset and pres
      for symbol in symbols:
        canvas.AddChild(symbol.Draw(style, x, y))
        x += symbol.Width + 40
+
+
+.. _SEQUENTIAL/Counters:
+
+Counters and Shift Registers
+****************************
+
+A :class:`~pyEDAA.Symbol.Sequential.Counter` counts up, down or in the direction of input ``updown``
+(:class:`~pyEDAA.Symbol.Sequential.CountDirection`), with optional load, enable and carry output. A
+:class:`~pyEDAA.Symbol.Sequential.ShiftRegister` has a serial input and output, an optional parallel load and an
+optional parallel output.
+
+Both are edge-triggered clocked blocks (:class:`~pyEDAA.Symbol.Sequential.ClockedBlock` and
+:class:`~pyEDAA.Symbol.Sequential.EdgeTriggeredMixin`), but no storage elements: they compute their next state
+(count, shift) instead of storing their data inputs, and have no preset and no inverted output.
+
+.. inheritance-diagram:: pyEDAA.Symbol.Sequential.Counter pyEDAA.Symbol.Sequential.ShiftRegister
+   :parts: 1
+
+.. pytooling:canvas::
+   :caption: A loadable 4-bit up/down counter and an 8-bit shift register with parallel load.
+   :margin:  4
+
+   from pyEDAA.Symbol.Sequential import Counter, ShiftRegister, CountDirection, ResetKind
+   from pyEDAA.Symbol.Style      import IEEE91Style, IEC60617Style
+
+   canvas =  Canvas2D(YAxisDirection.Down)
+   symbols = (
+     Counter(4, direction=CountDirection.UpDown, load=True, enable=True, carryOut=True, reset=ResetKind.Asynchronous),
+     ShiftRegister(8, parallelLoad=True)
+   )
+   x = 0.0
+   for style in (IEEE91Style(), IEC60617Style()):
+     for symbol in symbols:
+       canvas.AddChild(symbol.Draw(style, x, 0))
+       x += symbol.Width + 40
