@@ -33,8 +33,9 @@ from pyTooling.MetaClasses    import AbstractClassError
 from pyTooling.Graph.Layout   import PortSide
 
 from pyEDAA.Symbol            import PortKind
-from pyEDAA.Symbol.Sequential import ClockEdge, ResetKind, StorageElement, FlipFlop, DFlipFlop, TFlipFlop, JKFlipFlop, \
-                                     Register, Latch
+from pyEDAA.Symbol.Sequential import ClockEdge, ResetKind, CountDirection, ShiftDirection, ClockedBlock, \
+                                     StorageElement, FlipFlop, DFlipFlop, TFlipFlop, JKFlipFlop, Register, Latch, \
+                                     Counter, ShiftRegister
 
 from tests.unit               import SymbolTestcase
 
@@ -156,3 +157,55 @@ class FlipFlops(SymbolTestcase):
 					DFlipFlop(**keywords)
 
 				self.assertEqual(message, str(context.exception))
+
+
+class Counters(SymbolTestcase):
+	def test_Counter(self) -> None:
+		counter = Counter()
+
+		self.assertPortNames(counter, "clk q")
+		self.assertEqual(4, counter["q"].Width)
+		self.assertIs(CountDirection.Up, counter.Direction)
+		self.assertEqual("CTR", counter.Qualifier)
+		self.assertIsInstance(counter, ClockedBlock)
+		self.assertNotIsInstance(counter, StorageElement)
+
+	def test_Counter_AllPorts(self) -> None:
+		counter = Counter(
+			8,
+			direction=CountDirection.UpDown,
+			load=True,
+			enable=True,
+			carryOut=True,
+			reset=ResetKind.Synchronous
+		)
+
+		self.assertPortNames(counter, "load d updown en clk q co rst")
+		self.assertTrue(counter.HasLoad)
+		self.assertTrue(counter.HasCarryOut)
+		self.assertEqual(8, counter["d"].Width)
+		self.assertIs(PortKind.CarryOut, counter["co"].Kind)
+		self.assertEqual("SR", counter["rst"].Label)
+
+	def test_ShiftRegister(self) -> None:
+		register = ShiftRegister()
+
+		self.assertPortNames(register, "si clk q so")
+		self.assertIs(ShiftDirection.Left, register.Direction)
+		self.assertTrue(register.HasSerialInput)
+		self.assertFalse(register.HasParallelLoad)
+		self.assertTrue(register.HasParallelOutput)
+		self.assertIsInstance(register, ClockedBlock)
+		self.assertNotIsInstance(register, StorageElement)
+
+	def test_ShiftRegister_ParallelLoad(self) -> None:
+		register = ShiftRegister(4, serialInput=False, parallelLoad=True, parallelOutput=False)
+
+		self.assertPortNames(register, "load d clk so")
+		self.assertEqual(4, register["d"].Width)
+
+	def test_ShiftRegister_NoInput(self) -> None:
+		with self.assertRaises(ValueError) as context:
+			ShiftRegister(serialInput=False)
+
+		self.assertEqual("Parameters 'serialInput' and 'parallelLoad' are both 'False'.", str(context.exception))
