@@ -16,6 +16,10 @@ writes it as SVG, TikZ or a matplotlib figure.
   symbol (``&``, ``≥1``, ``=1``, ``1``, ``MUX``, ``Σ``, ...); clocked elements are labelled in the dependency notation
   (``C1``, ``1D``).
 
+The styles are named after their standards. Other names for them are :term:`ANSI symbols` (a style named ``ANSIStyle``)
+for the distinctive shapes of IEEE Std 91, and :term:`IEC symbols` (a style named ``DINStyle``) for the rectangular
+shapes of IEC 60617-12 and DIN EN 60617-12.
+
 .. pytooling:canvas::
    :caption: AND, OR, XOR, NOT, a D flip-flop and a multiplexer: the same symbols in both styles.
    :margin:  4

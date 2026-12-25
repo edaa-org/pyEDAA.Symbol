@@ -476,6 +476,8 @@ class IEEE91Style(Style):
 	AND gates have a flat back and a round front, OR gates a concave back and a pointed front, XOR gates a second back
 	line, buffers and inverters are triangles. Multiplexers and demultiplexers are trapezoids. Every other symbol is a
 	block (:meth:`~Style.DrawBlock`).
+
+	The distinctive shapes are also known as *ANSI symbols*, a style drawing them as ``ANSIStyle``.
 	"""
 
 	_BACK:      ClassVar[float] = 0.22  #: Depth of an OR gate's concave back, as a factor of the body's width.
@@ -622,6 +624,8 @@ class IEC60617Style(Style):
 	Every symbol is a rectangle with a qualifying symbol: ``&`` for AND, ``≥1`` for OR, ``=1`` for XOR, ``1`` for a
 	buffer or an inverter, ``MUX`` and ``DX`` for multiplexers and demultiplexers. A clocked element's clock input is
 	named ``C1``, its data inputs ``1D``, ``1T``, ``1J`` and ``1K``: the inputs controlled by ``C1``.
+
+	The rectangular shapes are also known as *IEC symbols*, a style drawing them as ``DINStyle``.
 	"""
 
 	_GATE_QUALIFIERS: ClassVar[dict[LogicFunction, str]] = {
