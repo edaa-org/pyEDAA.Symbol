@@ -231,57 +231,57 @@ class Gate(Symbol):
 class AndGate(Gate):
 	"""An AND gate."""
 
-	_FUNCTION = LogicFunction.And
-	_INVERTED = False
+	_FUNCTION: ClassVar[LogicFunction] = LogicFunction.And  #: The gate's logic function: AND.
+	_INVERTED: ClassVar[bool] =          False              #: The output is not inverted.
 
 
 @export
 class NandGate(Gate):
 	"""A NAND gate: an AND gate with an inverted output."""
 
-	_FUNCTION = LogicFunction.And
-	_INVERTED = True
+	_FUNCTION: ClassVar[LogicFunction] = LogicFunction.And  #: The gate's logic function: AND.
+	_INVERTED: ClassVar[bool] =          True               #: The output is inverted.
 
 
 @export
 class OrGate(Gate):
 	"""An OR gate."""
 
-	_FUNCTION = LogicFunction.Or
-	_INVERTED = False
+	_FUNCTION: ClassVar[LogicFunction] = LogicFunction.Or  #: The gate's logic function: OR.
+	_INVERTED: ClassVar[bool] =          False             #: The output is not inverted.
 
 
 @export
 class NorGate(Gate):
 	"""A NOR gate: an OR gate with an inverted output."""
 
-	_FUNCTION = LogicFunction.Or
-	_INVERTED = True
+	_FUNCTION: ClassVar[LogicFunction] = LogicFunction.Or  #: The gate's logic function: OR.
+	_INVERTED: ClassVar[bool] =          True              #: The output is inverted.
 
 
 @export
 class XorGate(Gate):
 	"""An XOR gate."""
 
-	_FUNCTION = LogicFunction.Xor
-	_INVERTED = False
+	_FUNCTION: ClassVar[LogicFunction] = LogicFunction.Xor  #: The gate's logic function: XOR.
+	_INVERTED: ClassVar[bool] =          False              #: The output is not inverted.
 
 
 @export
 class XnorGate(Gate):
 	"""An XNOR gate: an XOR gate with an inverted output."""
 
-	_FUNCTION = LogicFunction.Xor
-	_INVERTED = True
+	_FUNCTION: ClassVar[LogicFunction] = LogicFunction.Xor  #: The gate's logic function: XOR.
+	_INVERTED: ClassVar[bool] =          True               #: The output is inverted.
 
 
 @export
 class Buffer(Gate):
 	"""A buffer: input ``a``, output ``y``."""
 
-	_FUNCTION =   LogicFunction.Buffer
-	_INVERTED =   False
-	_MIN_INPUTS = 1
+	_FUNCTION:   ClassVar[LogicFunction] = LogicFunction.Buffer  #: The gate's logic function: BUFFER.
+	_INVERTED:   ClassVar[bool] =          False                 #: The output is not inverted.
+	_MIN_INPUTS: ClassVar[int] =           1                     #: A buffer has a single input.
 
 	def __init__(self, width: Nullable[int] = None) -> None:
 		"""
@@ -299,7 +299,7 @@ class Buffer(Gate):
 class Inverter(Buffer):
 	"""An inverter (NOT gate): a buffer with an inverted output."""
 
-	_INVERTED = True
+	_INVERTED: ClassVar[bool] = True  #: The output is inverted.
 
 
 @export
@@ -536,8 +536,8 @@ class Demultiplexer(Multiplexer):
 	... on the east side.
 	"""
 
-	_MIRRORED =  True
-	_PARAMETER = "outputs"
+	_MIRRORED:  ClassVar[bool] = True       #: The single data port is on the west side.
+	_PARAMETER: ClassVar[str] =  "outputs"  #: Name of the constructor's parameter giving the number of data outputs.
 
 	def __init__(self, outputs: int = 2, width: Nullable[int] = None) -> None:
 		"""

@@ -249,7 +249,7 @@ class StorageElement(ClockedBlock):
 	:attr:`BitWidth` bits wide.
 	"""
 
-	_QUALIFIER = ""
+	_QUALIFIER: ClassVar[str] = ""  #: No qualifying symbol: the labels of the ports name the storage element.
 
 	_DATA_INPUTS: ClassVar[tuple[str, ...]]  #: Names of the data inputs; the labels are their upper case.
 	_CLOCK:       ClassVar[str]              #: Name of the clock input: a flip-flop's clock, a latch's gate.
@@ -372,7 +372,7 @@ class FlipFlop(StorageElement, EdgeTriggeredMixin):
 	``en`` and clock ``clk`` on the west side.
 	"""
 
-	_CLOCK = "clk"
+	_CLOCK: ClassVar[str] = "clk"  #: Name of the clock input.
 
 	def __init__(
 		self,
@@ -428,21 +428,21 @@ class FlipFlop(StorageElement, EdgeTriggeredMixin):
 class DFlipFlop(FlipFlop):
 	"""A D flip-flop: data input ``d``."""
 
-	_DATA_INPUTS = ("d", )
+	_DATA_INPUTS: ClassVar[tuple[str, ...]] = ("d", )  #: The data input ``d``.
 
 
 @export
 class TFlipFlop(FlipFlop):
 	"""A T flip-flop: toggle input ``t``."""
 
-	_DATA_INPUTS = ("t", )
+	_DATA_INPUTS: ClassVar[tuple[str, ...]] = ("t", )  #: The toggle input ``t``.
 
 
 @export
 class JKFlipFlop(FlipFlop):
 	"""A JK flip-flop: inputs ``j`` and ``k``."""
 
-	_DATA_INPUTS = ("j", "k")
+	_DATA_INPUTS: ClassVar[tuple[str, ...]] = ("j", "k")  #: The inputs ``j`` and ``k``.
 
 
 @export
@@ -500,8 +500,8 @@ class Latch(StorageElement):
 	The latch is transparent while the gate is active.
 	"""
 
-	_DATA_INPUTS = ("d", )
-	_CLOCK =       "g"
+	_DATA_INPUTS: ClassVar[tuple[str, ...]] = ("d", )  #: The data input ``d``.
+	_CLOCK:       ClassVar[str] =             "g"      #: Name of the gate: the clock input of a level-triggered element.
 
 	_gateActiveLow: bool  #: If ``True``, the latch is transparent while the gate is low.
 
