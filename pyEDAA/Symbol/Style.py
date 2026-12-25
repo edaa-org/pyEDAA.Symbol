@@ -48,7 +48,7 @@ from typing                        import ClassVar, Iterable, Optional as Nullab
 from pyTooling.Common              import getFullyQualifiedName
 from pyTooling.Decorators          import export, readonly
 from pyTooling.MetaClasses         import ExtendedType, abstractmethod
-from pyTooling.Cartesian2D         import BoundingBox2D, Point2D, Offset2D, CubicBezierSegment2D, \
+from pyTooling.Cartesian2D         import Element2D, BoundingBox2D, Point2D, Offset2D, CubicBezierSegment2D, \
                                           QuadraticBezierSegment2D, LineSegment2D as GeometricLineSegment2D
 from pyTooling.Cartesian2D.Groups  import Group2D
 from pyTooling.Cartesian2D.Shapes  import Port
@@ -280,7 +280,7 @@ class Style(metaclass=ExtendedType, slots=True):
 		return symbol.Qualifier
 
 	@abstractmethod
-	def DrawGate(self, gate: Symbol) -> list:  # type: ignore[type-arg]
+	def DrawGate(self, gate: Symbol) -> list[Element2D[float]]:
 		"""
 		Return the body of a logic gate.
 
@@ -299,7 +299,7 @@ class Style(metaclass=ExtendedType, slots=True):
 		return self.Reach(gate, port)
 
 	@abstractmethod
-	def DrawMultiplexer(self, multiplexer: Symbol, mirrored: bool) -> list:  # type: ignore[type-arg]
+	def DrawMultiplexer(self, multiplexer: Symbol, mirrored: bool) -> list[Element2D[float]]:
 		"""
 		Return the body of a multiplexer or demultiplexer.
 
@@ -318,7 +318,7 @@ class Style(metaclass=ExtendedType, slots=True):
 		"""
 		return self.Reach(multiplexer, port)
 
-	def DrawBlock(self, symbol: BlockSymbol) -> list:  # type: ignore[type-arg]
+	def DrawBlock(self, symbol: BlockSymbol) -> list[Element2D[float]]:
 		"""
 		Return the body of a block symbol: a rectangle with the qualifying symbol.
 
@@ -329,7 +329,7 @@ class Style(metaclass=ExtendedType, slots=True):
 		"""
 		return self._Box(symbol._body, self.Qualifier(symbol), symbol._HEADER)
 
-	def _Box(self, body: BoundingBox2D[float], qualifier: str, top: bool) -> list:  # type: ignore[type-arg]
+	def _Box(self, body: BoundingBox2D[float], qualifier: str, top: bool) -> list[Element2D[float]]:
 		"""
 		Return a rectangle in the style's stroke and fill, with a qualifying symbol.
 
@@ -338,7 +338,7 @@ class Style(metaclass=ExtendedType, slots=True):
 		:param top:       If ``True``, the qualifier is written at the top of the rectangle, else in the middle.
 		:returns:         The rectangle, and the qualifier, if it isn't empty.
 		"""
-		shapes: list = [Rectangle(  # type: ignore[type-arg]
+		shapes: list[Element2D[float]] = [Rectangle(
 			Point2D(body._minX, body._minY), Point2D(body._maxX, body._minY),
 			Point2D(body._maxX, body._maxY), Point2D(body._minX, body._maxY),
 			stroke=self._stroke,
@@ -357,7 +357,7 @@ class Style(metaclass=ExtendedType, slots=True):
 
 		return shapes
 
-	def _DrawPort(self, symbol: Symbol, port: SymbolPort) -> list:  # type: ignore[type-arg]
+	def _DrawPort(self, symbol: Symbol, port: SymbolPort) -> list[Element2D[float]]:
 		"""
 		Return the decorations of a port: lead, bubble, clock wedge, bus slash with its width, and label.
 
@@ -368,7 +368,7 @@ class Style(metaclass=ExtendedType, slots=True):
 		:param port:   The symbol's port.
 		:returns:      The decorations in the symbol's coordinates.
 		"""
-		shapes: list = []  # type: ignore[type-arg]
+		shapes: list[Element2D[float]] = []
 		position = port.Position()
 		outward =  port.Outward
 		px =       position._x
@@ -482,7 +482,7 @@ class IEEE91Style(Style):
 	_XOR_SPACE: ClassVar[float] = 5.0   #: Distance of an XOR gate's second back line from its back.
 	_SLANT:     ClassVar[float] = 10.0  #: Largest slant of a multiplexer's narrow side.
 
-	def DrawGate(self, gate: Symbol) -> list:  # type: ignore[type-arg]
+	def DrawGate(self, gate: Symbol) -> list[Element2D[float]]:
 		"""
 		Return the distinctive shape of a logic gate.
 
@@ -520,7 +520,7 @@ class IEEE91Style(Style):
 			), closed=True, stroke=self._stroke, fill=self._fill)]
 
 		k = w * self._BACK
-		shapes: list = [Path((  # type: ignore[type-arg]
+		shapes: list[Element2D[float]] = [Path((
 			CubicBezierSegment2D(
 				Point2D(x0, y0), Point2D(x0 + w * 0.55, y0),
 				Point2D(x1 - w * 0.12, y0 + h * 0.22), Point2D(x1, y0 + h / 2)
@@ -576,7 +576,7 @@ class IEEE91Style(Style):
 		body = multiplexer._body
 		return min(self._SLANT, (body._maxY - body._minY) / 4)
 
-	def DrawMultiplexer(self, multiplexer: Symbol, mirrored: bool) -> list:  # type: ignore[type-arg]
+	def DrawMultiplexer(self, multiplexer: Symbol, mirrored: bool) -> list[Element2D[float]]:
 		"""
 		Return a multiplexer's trapezoid: the wide side holds the data ports, the narrow side the single port.
 
@@ -631,7 +631,7 @@ class IEC60617Style(Style):
 		LogicFunction.Xor:    "=1"
 	}  #: Qualifying symbols of the gates, by their logic function.
 
-	def DrawGate(self, gate: Symbol) -> list:  # type: ignore[type-arg]
+	def DrawGate(self, gate: Symbol) -> list[Element2D[float]]:
 		"""
 		Return a gate's rectangle with the qualifying symbol of its logic function.
 
@@ -640,7 +640,7 @@ class IEC60617Style(Style):
 		"""
 		return self._Box(gate._body, self._GATE_QUALIFIERS[gate._FUNCTION], True)  # type: ignore[attr-defined]
 
-	def DrawMultiplexer(self, multiplexer: Symbol, mirrored: bool) -> list:  # type: ignore[type-arg]
+	def DrawMultiplexer(self, multiplexer: Symbol, mirrored: bool) -> list[Element2D[float]]:
 		"""
 		Return a multiplexer's rectangle with the qualifying symbol ``MUX``, or ``DX`` for a demultiplexer.
 

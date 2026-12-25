@@ -45,7 +45,7 @@ from typing                 import TYPE_CHECKING, ClassVar, Iterable, Optional a
 from pyTooling.Common       import getFullyQualifiedName
 from pyTooling.Decorators   import export, readonly
 from pyTooling.MetaClasses  import abstractclass
-from pyTooling.Cartesian2D  import BoundingBox2D
+from pyTooling.Cartesian2D  import Element2D, BoundingBox2D
 from pyTooling.Graph.Layout import PortSide
 
 from pyEDAA.Symbol          import PortDirection, PortKind, Symbol, SymbolPort
@@ -213,7 +213,7 @@ class Gate(Symbol):
 		"""
 		return self._bitWidth
 
-	def _DrawBody(self, style: Style) -> list:  # type: ignore[type-arg]
+	def _DrawBody(self, style: Style) -> list[Element2D[float]]:
 		"""
 		Return the gate's body in a style.
 
@@ -385,7 +385,7 @@ class TristateBuffer(Symbol):
 		"""
 		return self._activeLow
 
-	def _DrawBody(self, style: Style) -> list:  # type: ignore[type-arg]
+	def _DrawBody(self, style: Style) -> list[Element2D[float]]:
 		"""
 		Return the buffer's body in a style.
 
@@ -517,7 +517,7 @@ class Multiplexer(Symbol):
 		"""
 		return max(1, ceil(log2(self._dataCount)))
 
-	def _DrawBody(self, style: Style) -> list:  # type: ignore[type-arg]
+	def _DrawBody(self, style: Style) -> list[Element2D[float]]:
 		"""
 		Return the multiplexer's body in a style.
 

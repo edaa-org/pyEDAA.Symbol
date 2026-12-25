@@ -53,7 +53,7 @@ from typing                       import TYPE_CHECKING, ClassVar, Iterator, Opti
 from pyTooling.Common             import getFullyQualifiedName
 from pyTooling.Decorators         import export, readonly
 from pyTooling.MetaClasses        import ExtendedType, abstractmethod
-from pyTooling.Cartesian2D        import BoundingBox2D, Point2D, Size2D, Vector2D
+from pyTooling.Cartesian2D        import Element2D, BoundingBox2D, Point2D, Size2D, Vector2D
 from pyTooling.Graph.Layout       import Port, PortSide
 
 if TYPE_CHECKING:
@@ -542,7 +542,7 @@ class Symbol(metaclass=ExtendedType, slots=True):
 		return style.Draw(self, x, y, name=name)
 
 	@abstractmethod
-	def _DrawBody(self, style: Style) -> list:  # type: ignore[type-arg]
+	def _DrawBody(self, style: Style) -> list[Element2D[float]]:
 		"""
 		Return the shapes of the symbol's body in a style.
 
@@ -642,7 +642,7 @@ class BlockSymbol(Symbol):
 		body = self._body
 		return body._minX + (body._maxX - body._minX) * (index + 1) / (count + 1)
 
-	def _DrawBody(self, style: Style) -> list:  # type: ignore[type-arg]
+	def _DrawBody(self, style: Style) -> list[Element2D[float]]:
 		"""
 		Return the block's rectangle and qualifier in a style.
 
