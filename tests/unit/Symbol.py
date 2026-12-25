@@ -60,6 +60,18 @@ class Ports(Testcase):
 		self.assertIsNone(port.Parent)
 		self.assertEqual("<SymbolPort d[7:0] In West@12>", repr(port))
 
+	def test_Width(self) -> None:
+		for width, isBus, text in (
+			(None, False, "<SymbolPort d In West@0>"),
+			(1,    True,  "<SymbolPort d[0:0] In West@0>"),
+			(8,    True,  "<SymbolPort d[7:0] In West@0>")
+		):
+			with self.subTest(width=width):
+				port = SymbolPort("d", PortDirection.In, PortSide.West, 0, width=width)
+				self.assertEqual(width, port.Width)
+				self.assertEqual(isBus, port.IsBus)
+				self.assertEqual(text, repr(port))
+
 	def test_Position(self) -> None:
 		gate = AndGate()
 

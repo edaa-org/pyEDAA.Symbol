@@ -78,25 +78,31 @@ class Gate(Symbol):
 	_INVERTED:   ClassVar[bool]           #: If ``True``, the output is inverted (NAND, NOR, XNOR, inverter).
 	_MIN_INPUTS: ClassVar[int] = 2        #: Smallest number of inputs.
 
-	_invertedInputs: frozenset[int] #: Indices of the inverted inputs.
-	_bitWidth:       int            #: Number of bits of each port.
+	_invertedInputs: frozenset[int]  #: Indices of the inverted inputs.
+	_bitWidth:       Nullable[int]   #: Number of bits of each port, or ``None`` for single-bit pins.
 
-	def __init__(self, inputs: int = 2, *, invertedInputs: Nullable[Iterable[int]] = None, width: int = 1) -> None:
+	def __init__(
+		self,
+		inputs:         int = 2,
+		width:          Nullable[int] = None,
+		*,
+		invertedInputs: Nullable[Iterable[int]] = None
+	) -> None:
 		"""
 		Initializes a logic gate.
 
 		:param inputs:         Optional, number of inputs. Default: ``2``.
+		:param width:          Optional, number of bits of each port for a bitwise gate on buses, or ``None`` for
+		                       single-bit pins. Default: ``None``.
 		:param invertedInputs: Optional, indices of the inverted inputs. Default: ``None``, no input is inverted.
-		:param width:          Optional, number of bits of each port, for a bitwise gate on buses. Default: ``1``.
 		:raises ValueError:    If parameter 'inputs' is None.
 		:raises TypeError:     If parameter 'inputs' is not of type :class:`int`.
 		:raises ValueError:    If parameter 'inputs' is less than the gate's smallest number of inputs.
+		:raises TypeError:     If parameter 'width' is not of type :class:`int`.
+		:raises ValueError:    If parameter 'width' isn't positive.
 		:raises TypeError:     If parameter 'invertedInputs' is not iterable.
 		:raises TypeError:     If an element of parameter 'invertedInputs' is not of type :class:`int`.
 		:raises ValueError:    If an element of parameter 'invertedInputs' is no input's index.
-		:raises ValueError:    If parameter 'width' is None.
-		:raises TypeError:     If parameter 'width' is not of type :class:`int`.
-		:raises ValueError:    If parameter 'width' isn't positive.
 		"""
 		super().__init__()
 
@@ -110,6 +116,16 @@ class Gate(Symbol):
 			ex = ValueError(f"Parameter 'inputs' is less than {self._MIN_INPUTS}.")
 			ex.add_note(f"Got value '{inputs}'.")
 			raise ex
+
+		if width is not None:
+			if not isinstance(width, int) or isinstance(width, bool):
+				ex = TypeError("Parameter 'width' is not of type 'int'.")
+				ex.add_note(f"Got type '{getFullyQualifiedName(width)}'.")
+				raise ex
+			elif width < 1:
+				ex = ValueError("Parameter 'width' isn't positive.")
+				ex.add_note(f"Got value '{width}'.")
+				raise ex
 
 		inverted = set()
 		if invertedInputs is not None:
@@ -129,17 +145,6 @@ class Gate(Symbol):
 					raise ex
 
 				inverted.add(index)
-
-		if width is None:
-			raise ValueError("Parameter 'width' is None.")
-		elif not isinstance(width, int) or isinstance(width, bool):
-			ex = TypeError("Parameter 'width' is not of type 'int'.")
-			ex.add_note(f"Got type '{getFullyQualifiedName(width)}'.")
-			raise ex
-		elif width < 1:
-			ex = ValueError("Parameter 'width' isn't positive.")
-			ex.add_note(f"Got value '{width}'.")
-			raise ex
 
 		self._invertedInputs = frozenset(inverted)
 		self._bitWidth =       width
@@ -194,11 +199,11 @@ class Gate(Symbol):
 		return self._invertedInputs
 
 	@readonly
-	def BitWidth(self) -> int:
+	def BitWidth(self) -> Nullable[int]:
 		"""
 		Read-only property to access the number of bits of each port (:attr:`_bitWidth`).
 
-		:returns: The bit width.
+		:returns: The number of bits, or ``None`` for single-bit pins.
 		"""
 		return self._bitWidth
 
@@ -278,16 +283,16 @@ class Buffer(Gate):
 	_INVERTED =   False
 	_MIN_INPUTS = 1
 
-	def __init__(self, *, width: int = 1) -> None:
+	def __init__(self, width: Nullable[int] = None) -> None:
 		"""
 		Initializes a buffer.
 
-		:param width:       Optional, number of bits of the input and the output. Default: ``1``.
-		:raises ValueError: If parameter 'width' is None.
+		:param width:       Optional, number of bits of the input and the output, or ``None`` for single-bit pins.
+		                    Default: ``None``.
 		:raises TypeError:  If parameter 'width' is not of type :class:`int`.
 		:raises ValueError: If parameter 'width' isn't positive.
 		"""
-		super().__init__(1, width=width)
+		super().__init__(1, width)
 
 
 @export
@@ -307,32 +312,31 @@ class TristateBuffer(Symbol):
 
 	_FUNCTION: ClassVar[LogicFunction] = LogicFunction.Buffer  #: Logic function of the body.
 
-	_bitWidth:  int   #: Number of bits of the input and the output.
-	_activeLow: bool  #: If ``True``, the enable is active low.
+	_bitWidth:  Nullable[int]  #: Number of bits of the input and the output, or ``None`` for single-bit pins.
+	_activeLow: bool           #: If ``True``, the enable is active low.
 
-	def __init__(self, *, width: int = 1, activeLow: bool = False) -> None:
+	def __init__(self, width: Nullable[int] = None, *, activeLow: bool = False) -> None:
 		"""
 		Initializes a tristate buffer.
 
-		:param width:       Optional, number of bits of the input and the output. Default: ``1``.
+		:param width:       Optional, number of bits of the input and the output, or ``None`` for single-bit pins.
+		                    Default: ``None``.
 		:param activeLow:   Optional, if ``True``, the enable is active low. Default: ``False``.
-		:raises ValueError: If parameter 'width' is None.
 		:raises TypeError:  If parameter 'width' is not of type :class:`int`.
 		:raises ValueError: If parameter 'width' isn't positive.
 		:raises TypeError:  If parameter 'activeLow' is not of type :class:`bool`.
 		"""
 		super().__init__()
 
-		if width is None:
-			raise ValueError("Parameter 'width' is None.")
-		elif not isinstance(width, int) or isinstance(width, bool):
-			ex = TypeError("Parameter 'width' is not of type 'int'.")
-			ex.add_note(f"Got type '{getFullyQualifiedName(width)}'.")
-			raise ex
-		elif width < 1:
-			ex = ValueError("Parameter 'width' isn't positive.")
-			ex.add_note(f"Got value '{width}'.")
-			raise ex
+		if width is not None:
+			if not isinstance(width, int) or isinstance(width, bool):
+				ex = TypeError("Parameter 'width' is not of type 'int'.")
+				ex.add_note(f"Got type '{getFullyQualifiedName(width)}'.")
+				raise ex
+			elif width < 1:
+				ex = ValueError("Parameter 'width' isn't positive.")
+				ex.add_note(f"Got value '{width}'.")
+				raise ex
 
 		if not isinstance(activeLow, bool):
 			ex = TypeError("Parameter 'activeLow' is not of type 'bool'.")
@@ -357,11 +361,11 @@ class TristateBuffer(Symbol):
 		SymbolPort("y", PortDirection.Out, PortSide.East, lead + 12.0, width=width, parent=self)
 
 	@readonly
-	def BitWidth(self) -> int:
+	def BitWidth(self) -> Nullable[int]:
 		"""
 		Read-only property to access the number of bits of the input and the output (:attr:`_bitWidth`).
 
-		:returns: The bit width.
+		:returns: The number of bits, or ``None`` for single-bit pins.
 		"""
 		return self._bitWidth
 
@@ -406,19 +410,19 @@ class Multiplexer(Symbol):
 	_MIRRORED:  ClassVar[bool] = False    #: If ``True``, the single data port is on the west side (demultiplexer).
 	_PARAMETER: ClassVar[str] =  "inputs" #: Name of the constructor's parameter giving the number of data ports.
 
-	_dataCount: int  #: Number of data inputs, or of data outputs of a demultiplexer.
-	_bitWidth:  int  #: Number of bits of each data port.
+	_dataCount: int            #: Number of data inputs, or of data outputs of a demultiplexer.
+	_bitWidth:  Nullable[int]  #: Number of bits of each data port, or ``None`` for single-bit pins.
 
-	def __init__(self, inputs: int = 2, *, width: int = 1) -> None:
+	def __init__(self, inputs: int = 2, width: Nullable[int] = None) -> None:
 		"""
 		Initializes a multiplexer.
 
 		:param inputs:      Optional, number of data inputs. Default: ``2``.
-		:param width:       Optional, number of bits of each data port. Default: ``1``.
+		:param width:       Optional, number of bits of each data port, or ``None`` for single-bit pins. Default:
+		                    ``None``.
 		:raises ValueError: If parameter 'inputs' is None.
 		:raises TypeError:  If parameter 'inputs' is not of type :class:`int`.
 		:raises ValueError: If parameter 'inputs' is less than 2.
-		:raises ValueError: If parameter 'width' is None.
 		:raises TypeError:  If parameter 'width' is not of type :class:`int`.
 		:raises ValueError: If parameter 'width' isn't positive.
 		"""
@@ -435,16 +439,15 @@ class Multiplexer(Symbol):
 			ex.add_note(f"Got value '{inputs}'.")
 			raise ex
 
-		if width is None:
-			raise ValueError("Parameter 'width' is None.")
-		elif not isinstance(width, int) or isinstance(width, bool):
-			ex = TypeError("Parameter 'width' is not of type 'int'.")
-			ex.add_note(f"Got type '{getFullyQualifiedName(width)}'.")
-			raise ex
-		elif width < 1:
-			ex = ValueError("Parameter 'width' isn't positive.")
-			ex.add_note(f"Got value '{width}'.")
-			raise ex
+		if width is not None:
+			if not isinstance(width, int) or isinstance(width, bool):
+				ex = TypeError("Parameter 'width' is not of type 'int'.")
+				ex.add_note(f"Got type '{getFullyQualifiedName(width)}'.")
+				raise ex
+			elif width < 1:
+				ex = ValueError("Parameter 'width' isn't positive.")
+				ex.add_note(f"Got value '{width}'.")
+				raise ex
 
 		self._dataCount = inputs
 		self._bitWidth =  width
@@ -473,7 +476,7 @@ class Multiplexer(Symbol):
 		SymbolPort(
 			"sel", PortDirection.In, PortSide.South, lead + 15.0,
 			kind=PortKind.Select,
-			width=self.SelectWidth,
+			width=None if self._dataCount == 2 else self.SelectWidth,
 			parent=self
 		)
 		if not self._MIRRORED:
@@ -489,11 +492,11 @@ class Multiplexer(Symbol):
 		return self._dataCount
 
 	@readonly
-	def BitWidth(self) -> int:
+	def BitWidth(self) -> Nullable[int]:
 		"""
 		Read-only property to access the number of bits of each data port (:attr:`_bitWidth`).
 
-		:returns: The bit width.
+		:returns: The number of bits, or ``None`` for single-bit pins.
 		"""
 		return self._bitWidth
 
@@ -502,7 +505,7 @@ class Multiplexer(Symbol):
 		"""
 		Read-only property to return the number of bits of the select.
 
-		:returns: ``ceil(log2(n))`` for ``n`` data ports.
+		:returns: ``ceil(log2(n))`` for ``n`` data ports; the select of two data ports is a single-bit pin.
 		"""
 		return max(1, ceil(log2(self._dataCount)))
 
@@ -536,17 +539,17 @@ class Demultiplexer(Multiplexer):
 	_MIRRORED =  True
 	_PARAMETER = "outputs"
 
-	def __init__(self, outputs: int = 2, *, width: int = 1) -> None:
+	def __init__(self, outputs: int = 2, width: Nullable[int] = None) -> None:
 		"""
 		Initializes a demultiplexer.
 
 		:param outputs:     Optional, number of data outputs. Default: ``2``.
-		:param width:       Optional, number of bits of each data port. Default: ``1``.
+		:param width:       Optional, number of bits of each data port, or ``None`` for single-bit pins. Default:
+		                    ``None``.
 		:raises ValueError: If parameter 'outputs' is None.
 		:raises TypeError:  If parameter 'outputs' is not of type :class:`int`.
 		:raises ValueError: If parameter 'outputs' is less than 2.
-		:raises ValueError: If parameter 'width' is None.
 		:raises TypeError:  If parameter 'width' is not of type :class:`int`.
 		:raises ValueError: If parameter 'width' isn't positive.
 		"""
-		super().__init__(outputs, width=width)
+		super().__init__(outputs, width)

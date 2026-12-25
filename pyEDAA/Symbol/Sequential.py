@@ -74,26 +74,25 @@ _ClockEdge = ClockEdge
 @abstractclass
 class ClockedBlock(BlockSymbol):
 	"""
-	Abstract base-class of clocked block symbols, triggered by a clock's edge or level: a bit width and an optional reset.
+	Abstract base-class of clocked block symbols, triggered by a clock's edge or level: a width and an optional reset.
 	"""
 
-	_bitWidth:  int                  #: Number of bits of the data ports.
+	_bitWidth:  Nullable[int]        #: Number of bits of the data ports, or ``None`` for single-bit pins.
 	_reset:     Nullable[ResetKind]  #: Kind of the reset input, or ``None`` without reset.
 	_activeLow: bool                 #: If ``True``, the reset and preset inputs are active low.
 
 	def __init__(
 		self,
-		width:     int,
+		width:     Nullable[int],
 		reset:     Nullable[ResetKind],
 		activeLow: bool
 	) -> None:
 		"""
 		Initializes a clocked block symbol.
 
-		:param width:       Number of bits of the data ports.
+		:param width:       Number of bits of the data ports, or ``None`` for single-bit pins.
 		:param reset:       Kind of the reset input, or ``None`` without reset.
 		:param activeLow:   If ``True``, the reset and preset inputs are active low.
-		:raises ValueError: If parameter 'width' is None.
 		:raises TypeError:  If parameter 'width' is not of type :class:`int`.
 		:raises ValueError: If parameter 'width' isn't positive.
 		:raises TypeError:  If parameter 'reset' is not of type :class:`ResetKind`.
@@ -101,16 +100,15 @@ class ClockedBlock(BlockSymbol):
 		"""
 		super().__init__()
 
-		if width is None:
-			raise ValueError("Parameter 'width' is None.")
-		elif not isinstance(width, int) or isinstance(width, bool):
-			ex = TypeError("Parameter 'width' is not of type 'int'.")
-			ex.add_note(f"Got type '{getFullyQualifiedName(width)}'.")
-			raise ex
-		elif width < 1:
-			ex = ValueError("Parameter 'width' isn't positive.")
-			ex.add_note(f"Got value '{width}'.")
-			raise ex
+		if width is not None:
+			if not isinstance(width, int) or isinstance(width, bool):
+				ex = TypeError("Parameter 'width' is not of type 'int'.")
+				ex.add_note(f"Got type '{getFullyQualifiedName(width)}'.")
+				raise ex
+			elif width < 1:
+				ex = ValueError("Parameter 'width' isn't positive.")
+				ex.add_note(f"Got value '{width}'.")
+				raise ex
 
 		if reset is not None and not isinstance(reset, ResetKind):
 			ex = TypeError("Parameter 'reset' is not of type 'ResetKind'.")
@@ -127,11 +125,11 @@ class ClockedBlock(BlockSymbol):
 		self._activeLow = activeLow
 
 	@readonly
-	def BitWidth(self) -> int:
+	def BitWidth(self) -> Nullable[int]:
 		"""
 		Read-only property to access the number of bits of the data ports (:attr:`_bitWidth`).
 
-		:returns: The bit width.
+		:returns: The number of bits, or ``None`` for single-bit pins.
 		"""
 		return self._bitWidth
 
@@ -262,7 +260,7 @@ class StorageElement(ClockedBlock):
 
 	def __init__(
 		self,
-		width:          int,
+		width:          Nullable[int],
 		reset:          Nullable[ResetKind],
 		preset:         Nullable[ResetKind],
 		activeLow:      bool,
@@ -271,12 +269,11 @@ class StorageElement(ClockedBlock):
 		"""
 		Initializes a storage element.
 
-		:param width:          Number of bits of the data inputs and outputs.
+		:param width:          Number of bits of the data inputs and outputs, or ``None`` for single-bit pins.
 		:param reset:          Kind of the reset input, or ``None`` without reset.
 		:param preset:         Kind of the preset input, or ``None`` without preset.
 		:param activeLow:      If ``True``, reset and preset are active low.
 		:param invertedOutput: If ``True``, the element has the inverted output ``qn``.
-		:raises ValueError:    If parameter 'width' is None.
 		:raises TypeError:     If parameter 'width' is not of type :class:`int`.
 		:raises ValueError:    If parameter 'width' isn't positive.
 		:raises TypeError:     If parameter 'reset' is not of type :class:`ResetKind`.
@@ -379,7 +376,7 @@ class FlipFlop(StorageElement, EdgeTriggeredMixin):
 
 	def __init__(
 		self,
-		width:          int = 1,
+		width:          Nullable[int] = None,
 		*,
 		clockEdge:      ClockEdge = ClockEdge.Rising,
 		enable:         bool = False,
@@ -391,14 +388,14 @@ class FlipFlop(StorageElement, EdgeTriggeredMixin):
 		"""
 		Initializes a flip-flop.
 
-		:param width:          Optional, number of bits of the data inputs and outputs. Default: ``1``.
+		:param width:          Optional, number of bits of the data inputs and outputs, or ``None`` for single-bit pins.
+		                       Default: ``None``.
 		:param clockEdge:      Optional, edge of the clock. Default: :attr:`ClockEdge.Rising`.
 		:param enable:         Optional, if ``True``, the flip-flop has a clock enable. Default: ``False``.
 		:param reset:          Optional, kind of the reset input. Default: ``None``, no reset.
 		:param preset:         Optional, kind of the preset input. Default: ``None``, no preset.
 		:param activeLow:      Optional, if ``True``, reset and preset are active low. Default: ``False``.
 		:param invertedOutput: Optional, if ``True``, the flip-flop has the inverted output ``qn``. Default: ``False``.
-		:raises ValueError:    If parameter 'width' is None.
 		:raises TypeError:     If parameter 'width' is not of type :class:`int`.
 		:raises ValueError:    If parameter 'width' isn't positive.
 		:raises ValueError:    If parameter 'clockEdge' is None.
@@ -454,7 +451,7 @@ class Register(DFlipFlop):
 
 	def __init__(
 		self,
-		width:          int = 8,
+		width:          Nullable[int] = 8,
 		*,
 		clockEdge:      ClockEdge = ClockEdge.Rising,
 		enable:         bool = False,
@@ -466,14 +463,13 @@ class Register(DFlipFlop):
 		"""
 		Initializes a register.
 
-		:param width:          Optional, number of bits. Default: ``8``.
+		:param width:          Optional, number of bits, or ``None`` for single-bit pins. Default: ``8``.
 		:param clockEdge:      Optional, edge of the clock. Default: :attr:`ClockEdge.Rising`.
 		:param enable:         Optional, if ``True``, the register has a clock enable. Default: ``False``.
 		:param reset:          Optional, kind of the reset input. Default: ``None``, no reset.
 		:param preset:         Optional, kind of the preset input. Default: ``None``, no preset.
 		:param activeLow:      Optional, if ``True``, reset and preset are active low. Default: ``False``.
 		:param invertedOutput: Optional, if ``True``, the register has the inverted output ``qn``. Default: ``False``.
-		:raises ValueError:    If parameter 'width' is None.
 		:raises TypeError:     If parameter 'width' is not of type :class:`int`.
 		:raises ValueError:    If parameter 'width' isn't positive.
 		:raises ValueError:    If parameter 'clockEdge' is None.
@@ -511,7 +507,7 @@ class Latch(StorageElement):
 
 	def __init__(
 		self,
-		width:          int = 1,
+		width:          Nullable[int] = None,
 		*,
 		gateActiveLow:  bool = False,
 		reset:          Nullable[ResetKind] = None,
@@ -522,13 +518,13 @@ class Latch(StorageElement):
 		"""
 		Initializes a D latch.
 
-		:param width:          Optional, number of bits of the data input and output. Default: ``1``.
+		:param width:          Optional, number of bits of the data input and output, or ``None`` for single-bit pins.
+		                       Default: ``None``.
 		:param gateActiveLow:  Optional, if ``True``, the latch is transparent while the gate is low. Default: ``False``.
 		:param reset:          Optional, kind of the reset input. Default: ``None``, no reset.
 		:param preset:         Optional, kind of the preset input. Default: ``None``, no preset.
 		:param activeLow:      Optional, if ``True``, reset and preset are active low. Default: ``False``.
 		:param invertedOutput: Optional, if ``True``, the latch has the inverted output ``qn``. Default: ``False``.
-		:raises ValueError:    If parameter 'width' is None.
 		:raises TypeError:     If parameter 'width' is not of type :class:`int`.
 		:raises ValueError:    If parameter 'width' isn't positive.
 		:raises TypeError:     If parameter 'gateActiveLow' is not of type :class:`bool`.

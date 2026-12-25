@@ -46,7 +46,8 @@ reset, and its decorations are drawn by the style:
 
 * an inverted port has a bubble;
 * a clock input has a dynamic input indicator (a wedge), and a bubble, if it is triggered by the falling edge;
-* a bus (a port wider than one bit) has a slash with its width, written once per width;
+* a bus (a port with a width, ``1`` .. ``N`` bits) has a slash with its width, written once per width; a single-bit pin
+  (width ``None``, the default) has none;
 * a label is written inside the body next to the port.
 
 .. code-block:: Python

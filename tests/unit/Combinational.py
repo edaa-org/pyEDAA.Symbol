@@ -47,7 +47,7 @@ if __name__ == "__main__":  # pragma: no cover
 
 class Gates(SymbolTestcase):
 	def test_AndGate(self) -> None:
-		gate = AndGate(3, invertedInputs=[1], width=4)
+		gate = AndGate(3, 4, invertedInputs=[1])
 
 		self.assertPortNames(gate, "i0 i1 i2 y")
 		self.assertIs(LogicFunction.And, gate.Function)
@@ -58,6 +58,24 @@ class Gates(SymbolTestcase):
 		self.assertTrue(gate["i1"].Inverted)
 		self.assertFalse(gate["i0"].Inverted)
 		self.assertEqual(4, gate["y"].Width)
+
+	def test_SingleBit(self) -> None:
+		gate = AndGate()
+
+		self.assertIsNone(gate.BitWidth)
+		for port in gate:
+			with self.subTest(port=port.Name):
+				self.assertIsNone(port.Width)
+				self.assertFalse(port.IsBus)
+
+	def test_OneBitBus(self) -> None:
+		gate = AndGate(2, 1)
+
+		self.assertEqual(1, gate.BitWidth)
+		for port in gate:
+			with self.subTest(port=port.Name):
+				self.assertEqual(1, port.Width)
+				self.assertTrue(port.IsBus)
 
 	def test_InvertedOutputs(self) -> None:
 		for cls, function in (
@@ -123,7 +141,6 @@ class Gates(SymbolTestcase):
 			                                                    "type 'int'."),
 			((2, ),    {"invertedInputs": [2]},     ValueError, "Parameter 'invertedInputs' contains an index out of "
 			                                                    "range 0..1."),
-			((2, ),    {"width": None},             ValueError, "Parameter 'width' is None."),
 			((2, ),    {"width": True},             TypeError,  "Parameter 'width' is not of type 'int'."),
 			((2, ),    {"width": 0},                ValueError, "Parameter 'width' isn't positive."),
 		):
@@ -146,6 +163,13 @@ class Multiplexers(SymbolTestcase):
 		self.assertIs(PortKind.Select, mux["sel"].Kind)
 		self.assertEqual(2, mux["sel"].Width)
 		self.assertEqual("3", mux["d3"].Label)
+
+	def test_Multiplexer_SingleBitSelect(self) -> None:
+		mux = Multiplexer()
+
+		self.assertEqual(1, mux.SelectWidth)
+		self.assertIsNone(mux["sel"].Width)
+		self.assertIsNone(mux["y"].Width)
 
 	def test_SelectWidth(self) -> None:
 		for inputs, width in (

@@ -68,6 +68,16 @@ class Drawing(SymbolTestcase):
 
 		self.assertEqual(1, len(circles))
 
+	def test_Draw_BusWidth(self) -> None:
+		for gate, contents in (
+			(AndGate(),     []),
+			(AndGate(2, 1), ["1"]),
+			(AndGate(2, 8), ["8"])
+		):
+			with self.subTest(width=gate.BitWidth):
+				texts = [child for child in gate.Draw(IEEE91Style()).Children if isinstance(child, Text)]
+				self.assertListEqual(contents, [text.Content for text in texts])
+
 	def test_IEEE91_Shapes(self) -> None:
 		style = IEEE91Style()
 

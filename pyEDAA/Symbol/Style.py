@@ -386,7 +386,7 @@ class Style(metaclass=ExtendedType, slots=True):
 			center = Point2D(px + ix * (lead + symbol._BUBBLE), py + iy * (lead + symbol._BUBBLE))
 			shapes.append(Circle(center, symbol._BUBBLE, stroke=self._stroke, fill=self._fill))
 
-		if port._width > 1:
+		if port._width is not None:
 			distance = min(4.0, max(lead, 2.0) / 2)
 			sx =       px + ix * distance
 			sy =       py + iy * distance
@@ -449,7 +449,7 @@ class Style(metaclass=ExtendedType, slots=True):
 		whose width differs from the first output's.
 
 		:param symbol: The symbol.
-		:param port:   A port wider than one bit.
+		:param port:   A bus port.
 		:returns:      ``True``, if the port is the first output or the first port of its side and width, whose width
 		               differs from the first output's.
 		"""
