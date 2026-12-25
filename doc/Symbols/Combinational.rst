@@ -1,0 +1,59 @@
+.. _COMBINATIONAL:
+
+Combinational Symbols
+#####################
+
+Module :mod:`pyEDAA.Symbol.Combinational` holds the symbols without state.
+
+
+.. _COMBINATIONAL/Gates:
+
+Logic Gates
+***********
+
+A gate's class names its logic function: :class:`~pyEDAA.Symbol.Combinational.AndGate`,
+:class:`~pyEDAA.Symbol.Combinational.NandGate`, :class:`~pyEDAA.Symbol.Combinational.OrGate`,
+:class:`~pyEDAA.Symbol.Combinational.NorGate`, :class:`~pyEDAA.Symbol.Combinational.XorGate`,
+:class:`~pyEDAA.Symbol.Combinational.XnorGate`, :class:`~pyEDAA.Symbol.Combinational.Buffer` and
+:class:`~pyEDAA.Symbol.Combinational.Inverter`. Its parameters are the number of inputs, the inverted inputs and the bit
+width of a bitwise gate. A :class:`~pyEDAA.Symbol.Combinational.TristateBuffer` has an output enable on its north side.
+
+.. pytooling:canvas::
+   :caption: Gates with three inputs, an inverted input, a 4-bit inverter and a tristate buffer with active-low enable.
+   :margin:  4
+
+   from pyEDAA.Symbol.Combinational import AndGate, NorGate, XnorGate, Inverter, TristateBuffer
+   from pyEDAA.Symbol.Style         import IEEE91Style, IEC60617Style
+
+   canvas =  Canvas2D(YAxisDirection.Down)
+   symbols = (AndGate(3), NorGate(invertedInputs=[0]), XnorGate(), Inverter(width=4), TristateBuffer(activeLow=True))
+   for y, style in ((0, IEEE91Style()), (80, IEC60617Style())):
+     x = 0.0
+     for symbol in symbols:
+       canvas.AddChild(symbol.Draw(style, x, y))
+       x += symbol.Width + 30
+
+
+.. _COMBINATIONAL/Multiplexers:
+
+Multiplexers
+************
+
+A :class:`~pyEDAA.Symbol.Combinational.Multiplexer` has data inputs ``d0``, ``d1``, ..., a select ``sel`` of
+``ceil(log2(n))`` bits on the south side and the output ``y``; a :class:`~pyEDAA.Symbol.Combinational.Demultiplexer` is
+mirrored.
+
+.. pytooling:canvas::
+   :caption: A 4:1 multiplexer of 8 bits and a 1:3 demultiplexer.
+   :margin:  4
+
+   from pyEDAA.Symbol.Combinational import Multiplexer, Demultiplexer
+   from pyEDAA.Symbol.Style         import IEEE91Style, IEC60617Style
+
+   canvas =  Canvas2D(YAxisDirection.Down)
+   symbols = (Multiplexer(4, width=8), Demultiplexer(3))
+   for y, style in ((0, IEEE91Style()), (110, IEC60617Style())):
+     x = 0.0
+     for symbol in symbols:
+       canvas.AddChild(symbol.Draw(style, x, y))
+       x += symbol.Width + 40

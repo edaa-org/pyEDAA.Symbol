@@ -1,0 +1,77 @@
+.. _SYMBOL:
+
+Symbols
+#######
+
+A :class:`~pyEDAA.Symbol.Symbol` is a schematic symbol computed from its parameters: an AND gate from its number of
+inputs, a multiplexer from its number of data inputs and its bit width, a flip-flop from its clock edge, enable, reset
+and preset. It has:
+
+* a **box** (:attr:`~pyEDAA.Symbol.Symbol.Width`, :attr:`~pyEDAA.Symbol.Symbol.Height`): what a layout places;
+* **ports** on the box' sides (:attr:`~pyEDAA.Symbol.Symbol.Ports`): what connections attach to;
+* a **body** (:attr:`~pyEDAA.Symbol.Symbol.Body`): the area of the box, a drawing style draws the outline in. Between
+  the body and the box are the ports' leads and bubbles.
+
+Box, ports and body follow from the parameters only. A drawing style (:ref:`STYLE`) draws the shape into the box, so a
+symbol laid out once can be drawn in any style.
+
+.. pytooling:canvas::
+   :caption: A 3-input AND gate with an inverted input: box (dashed), body (dotted) and ports.
+   :margin:  4
+
+   from pyEDAA.Symbol.Combinational import AndGate
+   from pyEDAA.Symbol.Style         import IEEE91Style
+
+   canvas = Canvas2D(YAxisDirection.Down)
+   gate =   AndGate(3, invertedInputs=[1])
+   body =   gate.Body
+   Rectangle(Point2D(0, 0), Point2D(gate.Width, 0), Point2D(gate.Width, gate.Height), Point2D(0, gate.Height),
+     stroke=Stroke(0.5, RGBAColor(0, 120, 215), LineStyle.Dashed), parent=canvas)
+   Rectangle(Point2D(body.MinX, body.MinY), Point2D(body.MaxX, body.MinY), Point2D(body.MaxX, body.MaxY),
+     Point2D(body.MinX, body.MaxY), stroke=Stroke(0.5, RGBAColor(200, 60, 60), LineStyle.Dotted), parent=canvas)
+   canvas.AddChild(gate.Draw(IEEE91Style()))
+   for port in gate:
+     Circle(port.Position(), 1.5, fill=Fill(RGBAColor(0, 120, 215)), parent=canvas)
+
+
+.. _SYMBOL/Ports:
+
+Ports
+*****
+
+A :class:`~pyEDAA.Symbol.SymbolPort` has a name, a direction (:class:`~pyEDAA.Symbol.PortDirection`), a side of the box
+(:class:`~pyTooling.Graph.Layout.PortSide`) and an offset from the side's first corner, like a
+:class:`pyTooling.Graph.Layout.Port` at a fixed position. Its kind (:class:`~pyEDAA.Symbol.PortKind`), e.g. a clock or a
+reset, and its decorations are drawn by the style:
+
+* an inverted port has a bubble;
+* a clock input has a dynamic input indicator (a wedge), and a bubble, if it is triggered by the falling edge;
+* a bus (a port wider than one bit) has a slash with its width, written once per width;
+* a label is written inside the body next to the port.
+
+.. code-block:: Python
+
+   from pyEDAA.Symbol.Sequential import DFlipFlop, ResetKind
+
+   flipflop = DFlipFlop(8, reset=ResetKind.Asynchronous, activeLow=True)
+   for port in flipflop:
+     print(port)                     # <SymbolPort d[7:0] In West@12>, <SymbolPort clk In West@24>, ...
+
+   print(flipflop["rst"].Inverted)   # True
+
+
+.. _SYMBOL/Families:
+
+Families
+********
+
+The symbols are grouped in modules:
+
+:ref:`COMBINATIONAL`
+  |rarr| logic gates, tristate buffers, multiplexers and demultiplexers.
+:ref:`SEQUENTIAL`
+  |rarr| flip-flops, latches and registers.
+
+A symbol drawn as a rectangle with a qualifying symbol, like a flip-flop, is a
+:class:`~pyEDAA.Symbol.BlockSymbol`.
+
