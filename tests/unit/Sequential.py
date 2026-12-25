@@ -170,6 +170,13 @@ class Counters(SymbolTestcase):
 		self.assertIsInstance(counter, ClockedBlock)
 		self.assertNotIsInstance(counter, StorageElement)
 
+	def test_Counter_SingleBit(self) -> None:
+		counter = Counter(None, load=True)
+
+		self.assertIsNone(counter["q"].Width)
+		self.assertIsNone(counter["d"].Width)
+		self.assertIsNone(counter["load"].Width)
+
 	def test_Counter_AllPorts(self) -> None:
 		counter = Counter(
 			8,

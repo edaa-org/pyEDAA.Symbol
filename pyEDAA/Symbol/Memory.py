@@ -37,7 +37,7 @@ The qualifier names the memory's kind and organization, e.g. ``RAM 256×8``.
 from __future__             import annotations
 
 from math                   import ceil, log2
-from typing                 import ClassVar
+from typing                 import ClassVar, Optional as Nullable
 
 from pyTooling.Common       import getFullyQualifiedName
 from pyTooling.Decorators   import export, readonly
@@ -113,14 +113,14 @@ class Memory(BlockSymbol):
 				SymbolPort(name, direction, side, offset, kind=kind, width=bits, label=label, parent=self)
 
 	@abstractmethod
-	def _West(self) -> list[tuple[str, PortKind, int, str]]:
+	def _West(self) -> list[tuple[str, PortKind, Nullable[int], str]]:
 		"""
 		Return the input ports: name, kind, width and label.
 
 		:returns: The ports from top to bottom; the clock is the last one.
 		"""
 
-	def _East(self) -> list[tuple[str, PortKind, int, str]]:
+	def _East(self) -> list[tuple[str, PortKind, Nullable[int], str]]:
 		"""
 		Return the output ports: name, kind, width and label.
 
@@ -187,7 +187,7 @@ class RAM(Memory):
 		super().__init__(depth, dataWidth)
 		self._Build()
 
-	def _West(self) -> list[tuple[str, PortKind, int, str]]:
+	def _West(self) -> list[tuple[str, PortKind, Nullable[int], str]]:
 		"""
 		Return the input ports: address, data, write enable and clock.
 
@@ -196,8 +196,8 @@ class RAM(Memory):
 		return [
 			("addr", PortKind.Address,     self.AddressWidth, "A"),
 			("d",    PortKind.Data,        self._dataWidth,   "D"),
-			("we",   PortKind.WriteEnable, 1,                 "WE"),
-			("clk",  PortKind.Clock,       1,                 "")
+			("we",   PortKind.WriteEnable, None,              "WE"),
+			("clk",  PortKind.Clock,       None,              "")
 		]
 
 
@@ -226,7 +226,7 @@ class DualPortRAM(Memory):
 		super().__init__(depth, dataWidth)
 		self._Build()
 
-	def _West(self) -> list[tuple[str, PortKind, int, str]]:
+	def _West(self) -> list[tuple[str, PortKind, Nullable[int], str]]:
 		"""
 		Return the input ports: write address, data, write enable, read address and clock.
 
@@ -235,9 +235,9 @@ class DualPortRAM(Memory):
 		return [
 			("waddr", PortKind.Address,     self.AddressWidth, "WA"),
 			("d",     PortKind.Data,        self._dataWidth,   "D"),
-			("we",    PortKind.WriteEnable, 1,                 "WE"),
+			("we",    PortKind.WriteEnable, None,              "WE"),
 			("raddr", PortKind.Address,     self.AddressWidth, "RA"),
-			("clk",   PortKind.Clock,       1,                 "")
+			("clk",   PortKind.Clock,       None,              "")
 		]
 
 
@@ -263,7 +263,7 @@ class ROM(Memory):
 		super().__init__(depth, dataWidth)
 		self._Build()
 
-	def _West(self) -> list[tuple[str, PortKind, int, str]]:
+	def _West(self) -> list[tuple[str, PortKind, Nullable[int], str]]:
 		"""
 		Return the input ports: address and clock.
 
@@ -271,7 +271,7 @@ class ROM(Memory):
 		"""
 		return [
 			("addr", PortKind.Address, self.AddressWidth, "A"),
-			("clk",  PortKind.Clock,   1,                 "")
+			("clk",  PortKind.Clock,   None,              "")
 		]
 
 
@@ -300,7 +300,7 @@ class FIFO(Memory):
 		super().__init__(depth, dataWidth)
 		self._Build()
 
-	def _West(self) -> list[tuple[str, PortKind, int, str]]:
+	def _West(self) -> list[tuple[str, PortKind, Nullable[int], str]]:
 		"""
 		Return the input ports: data, write enable, read enable and clock.
 
@@ -308,12 +308,12 @@ class FIFO(Memory):
 		"""
 		return [
 			("d",   PortKind.Data,        self._dataWidth, "D"),
-			("wr",  PortKind.WriteEnable, 1,               "WR"),
-			("rd",  PortKind.ReadEnable,  1,               "RD"),
-			("clk", PortKind.Clock,       1,               "")
+			("wr",  PortKind.WriteEnable, None,            "WR"),
+			("rd",  PortKind.ReadEnable,  None,            "RD"),
+			("clk", PortKind.Clock,       None,            "")
 		]
 
-	def _East(self) -> list[tuple[str, PortKind, int, str]]:
+	def _East(self) -> list[tuple[str, PortKind, Nullable[int], str]]:
 		"""
 		Return the output ports: data and the flags full and empty.
 
@@ -321,8 +321,8 @@ class FIFO(Memory):
 		"""
 		return [
 			("q",     PortKind.Data,   self._dataWidth, "Q"),
-			("full",  PortKind.Status, 1,               "FULL"),
-			("empty", PortKind.Status, 1,               "EMPTY")
+			("full",  PortKind.Status, None,            "FULL"),
+			("empty", PortKind.Status, None,            "EMPTY")
 		]
 
 
@@ -379,7 +379,7 @@ class RegisterFile(Memory):
 		"""
 		return self._readPorts
 
-	def _West(self) -> list[tuple[str, PortKind, int, str]]:
+	def _West(self) -> list[tuple[str, PortKind, Nullable[int], str]]:
 		"""
 		Return the input ports: write address, write data, write enable, read addresses and clock.
 
@@ -388,15 +388,15 @@ class RegisterFile(Memory):
 		ports = [
 			("wa", PortKind.Address,     self.AddressWidth, "WA"),
 			("wd", PortKind.Data,        self._dataWidth,   "WD"),
-			("we", PortKind.WriteEnable, 1,                 "WE")
+			("we", PortKind.WriteEnable, None,              "WE")
 		]
 		for index in range(self._readPorts):
 			ports.append((f"ra{index}", PortKind.Address, self.AddressWidth, f"RA{index}"))
 
-		ports.append(("clk", PortKind.Clock, 1, ""))
+		ports.append(("clk", PortKind.Clock, None, ""))
 		return ports
 
-	def _East(self) -> list[tuple[str, PortKind, int, str]]:
+	def _East(self) -> list[tuple[str, PortKind, Nullable[int], str]]:
 		"""
 		Return the output ports: the read data.
 

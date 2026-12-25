@@ -623,7 +623,7 @@ class Counter(ClockedBlock, EdgeTriggeredMixin):
 
 	def __init__(
 		self,
-		width:     int = 4,
+		width:     Nullable[int] = 4,
 		*,
 		direction: CountDirection = CountDirection.Up,
 		load:      bool = False,
@@ -636,7 +636,7 @@ class Counter(ClockedBlock, EdgeTriggeredMixin):
 		"""
 		Initializes a binary counter.
 
-		:param width:       Optional, number of bits of the count. Default: ``4``.
+		:param width:       Optional, number of bits of the count, or ``None`` for a single-bit count. Default: ``4``.
 		:param direction:   Optional, direction of counting. Default: :attr:`CountDirection.Up`.
 		:param load:        Optional, if ``True``, the counter can be loaded with ``d``. Default: ``False``.
 		:param enable:      Optional, if ``True``, the counter has a clock enable. Default: ``False``.
@@ -644,7 +644,6 @@ class Counter(ClockedBlock, EdgeTriggeredMixin):
 		:param clockEdge:   Optional, edge of the clock. Default: :attr:`ClockEdge.Rising`.
 		:param reset:       Optional, kind of the reset input. Default: ``None``, no reset.
 		:param activeLow:   Optional, if ``True``, the reset is active low. Default: ``False``.
-		:raises ValueError: If parameter 'width' is None.
 		:raises TypeError:  If parameter 'width' is not of type :class:`int`.
 		:raises ValueError: If parameter 'width' isn't positive.
 		:raises ValueError: If parameter 'direction' is None.
@@ -682,13 +681,13 @@ class Counter(ClockedBlock, EdgeTriggeredMixin):
 
 		west = []
 		if load:
-			west.extend((("load", PortKind.Load, 1, "LD"), ("d", PortKind.Data, width, "D")))
+			west.extend((("load", PortKind.Load, None, "LD"), ("d", PortKind.Data, width, "D")))
 
 		if direction is CountDirection.UpDown:
-			west.append(("updown", PortKind.Data, 1, "U/D"))
+			west.append(("updown", PortKind.Data, None, "U/D"))
 
 		if enable:
-			west.append(("en", PortKind.Enable, 1, "EN"))
+			west.append(("en", PortKind.Enable, None, "EN"))
 
 		count = len(west) + 1
 		east =  2 if carryOut else 1
@@ -752,7 +751,7 @@ class ShiftRegister(ClockedBlock, EdgeTriggeredMixin):
 
 	def __init__(
 		self,
-		width:          int = 8,
+		width:          Nullable[int] = 8,
 		*,
 		direction:      ShiftDirection = ShiftDirection.Left,
 		serialInput:    bool = True,
@@ -766,7 +765,8 @@ class ShiftRegister(ClockedBlock, EdgeTriggeredMixin):
 		"""
 		Initializes a shift register.
 
-		:param width:          Optional, number of bits. Default: ``8``.
+		:param width:          Optional, number of bits, or ``None`` for a single stage on single-bit pins. Default:
+		                       ``8``.
 		:param direction:      Optional, direction of shifting. Default: :attr:`ShiftDirection.Left`.
 		:param serialInput:    Optional, if ``True``, the register has the serial input ``si``. Default: ``True``.
 		:param parallelLoad:   Optional, if ``True``, the register can be loaded with ``d``. Default: ``False``.
@@ -775,7 +775,6 @@ class ShiftRegister(ClockedBlock, EdgeTriggeredMixin):
 		:param clockEdge:      Optional, edge of the clock. Default: :attr:`ClockEdge.Rising`.
 		:param reset:          Optional, kind of the reset input. Default: ``None``, no reset.
 		:param activeLow:      Optional, if ``True``, the reset is active low. Default: ``False``.
-		:raises ValueError:    If parameter 'width' is None.
 		:raises TypeError:     If parameter 'width' is not of type :class:`int`.
 		:raises ValueError:    If parameter 'width' isn't positive.
 		:raises ValueError:    If parameter 'direction' is None.
@@ -823,13 +822,13 @@ class ShiftRegister(ClockedBlock, EdgeTriggeredMixin):
 
 		west = []
 		if serialInput:
-			west.append(("si", PortKind.Data, 1, "SI"))
+			west.append(("si", PortKind.Data, None, "SI"))
 
 		if parallelLoad:
-			west.extend((("load", PortKind.Load, 1, "LD"), ("d", PortKind.Data, width, "D")))
+			west.extend((("load", PortKind.Load, None, "LD"), ("d", PortKind.Data, width, "D")))
 
 		if enable:
-			west.append(("en", PortKind.Enable, 1, "EN"))
+			west.append(("en", PortKind.Enable, None, "EN"))
 
 		count = len(west) + 1
 		east =  2 if parallelOutput else 1

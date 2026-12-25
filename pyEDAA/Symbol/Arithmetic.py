@@ -113,13 +113,20 @@ class Operator(BlockSymbol):
 		"""
 		return self._bitWidth
 
-	def _AddOperands(self, west: int, bWidth: int, resultWidth: int, east: int, resultLabel: str = "Y") -> None:
+	def _AddOperands(
+		self,
+		west:        int,
+		bWidth:      Nullable[int],
+		resultWidth: Nullable[int],
+		east:        int,
+		resultLabel: str = "Y"
+	) -> None:
 		"""
 		Add operands ``a``, ``b`` and result ``y``.
 
 		:param west:        Number of ports on the west side.
-		:param bWidth:      Number of bits of operand ``b``.
-		:param resultWidth: Number of bits of result ``y``.
+		:param bWidth:      Number of bits of operand ``b``, or ``None`` for a single-bit pin.
+		:param resultWidth: Number of bits of result ``y``, or ``None`` for a single-bit pin.
 		:param east:        Number of ports on the east side.
 		:param resultLabel: Optional, label of result ``y``. Default: ``"Y"``.
 		"""
@@ -288,7 +295,7 @@ class Comparator(Operator):
 		self._operation = operation
 
 		self._Arrange(2, 1, 0, 0, 68.0)
-		self._AddOperands(2, width, 1, 1, f"A{operation.value}B")
+		self._AddOperands(2, width, None, 1, f"A{operation.value}B")
 
 	@readonly
 	def Operation(self) -> ComparisonOperation:
@@ -447,7 +454,8 @@ class Shifter(Operator):
 		self._operation = operation
 
 		self._Arrange(2, 1, 0, 0, 44.0)
-		self._AddOperands(2, max(1, ceil(log2(width))) if width > 1 else 1, width, 1)
+		amount = ceil(log2(width)) if width > 1 else 1
+		self._AddOperands(2, None if amount == 1 else amount, width, 1)
 
 	@readonly
 	def Operation(self) -> ShiftOperation:

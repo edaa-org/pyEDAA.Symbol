@@ -730,7 +730,8 @@ class Decoder(BlockSymbol):
 		outputs = 2 ** width
 		west =    2 if enable else 1
 		self._Arrange(west, outputs, 0, 0, 30.0)
-		SymbolPort("a", PortDirection.In, PortSide.West, self._Offset(PortSide.West, 0, west), width=width, parent=self)
+		offset = self._Offset(PortSide.West, 0, west)
+		SymbolPort("a", PortDirection.In, PortSide.West, offset, width=None if width == 1 else width, parent=self)
 		if enable:
 			offset = self._Offset(PortSide.West, 1, west)
 			SymbolPort("en", PortDirection.In, PortSide.West, offset, kind=PortKind.Enable, label="EN", parent=self)
@@ -769,8 +770,6 @@ class Encoder(BlockSymbol):
 	_QUALIFIER: ClassVar[str] =  "ENC"   #: Qualifying symbol of an encoder.
 	_HEADER:    ClassVar[bool] = True    #: The qualifier is written in a row at the top.
 
-	_inputCount: int  #: Number of inputs.
-
 	def __init__(self, inputs: int = 4) -> None:
 		"""
 		Initializes a priority encoder.
@@ -793,32 +792,23 @@ class Encoder(BlockSymbol):
 			ex.add_note(f"Got value '{inputs}'.")
 			raise ex
 
-		self._inputCount = inputs
-
 		self._Arrange(inputs, 2, 0, 0, 30.0)
 		for index in range(inputs):
 			offset = self._Offset(PortSide.West, index, inputs)
 			SymbolPort(f"i{index}", PortDirection.In, PortSide.West, offset, label=str(index), parent=self)
 
 		offset = self._Offset(PortSide.East, 0, 2)
-		SymbolPort("y", PortDirection.Out, PortSide.East, offset, width=self.OutputWidth, parent=self)
+		width =  None if inputs == 2 else self.OutputWidth
+		SymbolPort("y", PortDirection.Out, PortSide.East, offset, width=width, parent=self)
 		offset = self._Offset(PortSide.East, 1, 2)
 		SymbolPort("valid", PortDirection.Out, PortSide.East, offset, kind=PortKind.Status, label="V", parent=self)
-
-	@readonly
-	def InputCount(self) -> int:
-		"""
-		Read-only property to access the number of inputs (:attr:`_inputCount`).
-
-		:returns: The number of inputs.
-		"""
-		return self._inputCount
 
 	@readonly
 	def OutputWidth(self) -> int:
 		"""
 		Read-only property to return the number of bits of output ``y``.
 
-		:returns: ``ceil(log2(n))`` for ``n`` inputs.
+		:returns: ``ceil(log2(n))`` for ``n`` inputs (:attr:`InputCount <pyEDAA.Symbol.Symbol.InputCount>`); the output
+		          of two inputs is a single-bit pin.
 		"""
-		return max(1, ceil(log2(self._inputCount)))
+		return max(1, ceil(log2(len(self._inputPorts))))

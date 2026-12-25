@@ -784,7 +784,7 @@ class IEC60617Style(Style):
 		:returns:      The qualifier.
 		"""
 		if isinstance(symbol, ShiftRegister):
-			return f"SRG{symbol._bitWidth}"
+			return f"SRG{1 if symbol._bitWidth is None else symbol._bitWidth}"
 
 		for cls in type(symbol).__mro__:
 			if cls in self._BLOCK_QUALIFIERS:

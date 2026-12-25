@@ -70,7 +70,7 @@ class Arithmetic(SymbolTestcase):
 		comparator = Comparator(8, operation=ComparisonOperation.LessEqual)
 
 		self.assertPortNames(comparator, "a b y")
-		self.assertEqual(1, comparator["y"].Width)
+		self.assertIsNone(comparator["y"].Width)
 		self.assertEqual("A≤B", comparator["y"].Label)
 		self.assertEqual("≤", comparator.Qualifier)
 		self.assertIs(ComparisonOperation.LessEqual, comparator.Operation)

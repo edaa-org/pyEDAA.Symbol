@@ -53,6 +53,8 @@ class Memories(SymbolTestcase):
 		self.assertEqual(10, ram.AddressWidth)
 		self.assertEqual(10, ram["addr"].Width)
 		self.assertIs(PortKind.WriteEnable, ram["we"].Kind)
+		self.assertIsNone(ram["we"].Width)
+		self.assertIsNone(ram["clk"].Width)
 		self.assertEqual("RAM 1024×16", ram.Qualifier)
 
 	def test_DualPortRAM(self) -> None:
