@@ -14,7 +14,7 @@ Version 0.x (2026)
    .. rubric:: New Features
 
    * The package ``pyEDAA.Symbol``, a namespace package of :gh:`EDA² <edaa-org>`: Python 3.11 to 3.15 and pyTooling
-     10.8 are required.
+     10.7 are required.
 
    .. rubric:: Documentation
 
