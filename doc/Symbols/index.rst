@@ -39,7 +39,9 @@ symbol laid out once can be drawn in any style.
 Ports
 *****
 
-A :class:`~pyEDAA.Symbol.SymbolPort` has a name, a direction (:class:`~pyEDAA.Symbol.PortDirection`), a side of the box
+A :class:`~pyEDAA.Symbol.SymbolPort` has a name, a direction (:class:`~pyEDAA.Symbol.PortDirection`: ``In``, ``Out``
+or the bidirectional ``InOut``; listed by :attr:`~pyEDAA.Symbol.Symbol.InputPorts`,
+:attr:`~pyEDAA.Symbol.Symbol.OutputPorts` and :attr:`~pyEDAA.Symbol.Symbol.InOutPorts`), a side of the box
 (:class:`~pyTooling.Graph.Layout.PortSide`) and an offset from the side's first corner, like a
 :class:`pyTooling.Graph.Layout.Port` at a fixed position. Its kind (:class:`~pyEDAA.Symbol.PortKind`), e.g. a clock or a
 reset, and its decorations are drawn by the style:

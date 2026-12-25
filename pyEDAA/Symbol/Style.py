@@ -299,6 +299,25 @@ class Style(metaclass=ExtendedType, slots=True):
 		return self.Reach(gate, port)
 
 	@abstractmethod
+	def DrawBidirectionalBuffer(self, buffer: Symbol) -> list[Element2D[float]]:
+		"""
+		Return the body of a bidirectional buffer.
+
+		:param buffer: The buffer, a :class:`~pyEDAA.Symbol.Combinational.BidirectionalBuffer`.
+		:returns:      The outline and texts in the body.
+		"""
+
+	def BidirectionalBufferReach(self, buffer: Symbol, port: SymbolPort) -> float:
+		"""
+		Return the distance from a bidirectional buffer's port to its outline.
+
+		:param buffer: The buffer, a :class:`~pyEDAA.Symbol.Combinational.BidirectionalBuffer`.
+		:param port:   The buffer's port.
+		:returns:      The distance to the body's bounding box (:meth:`Reach`).
+		"""
+		return self.Reach(buffer, port)
+
+	@abstractmethod
 	def DrawMultiplexer(self, multiplexer: Symbol) -> list[Element2D[float]]:
 		"""
 		Return the body of a multiplexer.
@@ -482,8 +501,8 @@ class IEEE91Style(Style):
 	Drawing style with the distinctive shapes of IEEE Std 91 for logic gates.
 
 	AND gates have a flat back and a round front, OR gates a concave back and a pointed front, XOR gates a second back
-	line, buffers and inverters are triangles. Multiplexers and demultiplexers are trapezoids. Every other symbol is a
-	block (:meth:`~Style.DrawBlock`).
+	line, buffers and inverters are triangles, a bidirectional buffer two triangles. Multiplexers and demultiplexers
+	are trapezoids. Every other symbol is a block (:meth:`~Style.DrawBlock`).
 
 	The distinctive shapes are also known as *ANSI symbols*, a style drawing them as ``ANSIStyle``.
 	"""
@@ -576,6 +595,52 @@ class IEEE91Style(Style):
 
 		return body._minX + back
 
+	def DrawBidirectionalBuffer(self, buffer: Symbol) -> list[Element2D[float]]:
+		"""
+		Return a bidirectional buffer's two triangles: the driver in the upper half points east, the receiver in the
+		lower half points west.
+
+		The driver's tip and the receiver's back are joined at the bidirectional port's height.
+
+		:param buffer: The buffer, a :class:`~pyEDAA.Symbol.Combinational.BidirectionalBuffer`.
+		:returns:      The two triangles and the line joining them.
+		"""
+		body = buffer._body
+		x0 =   body._minX
+		x1 =   body._maxX
+		y0 =   body._minY
+		h =    (body._maxY - y0) / 2
+		return [
+			Polygon(
+				(Point2D(x0, y0), Point2D(x1, y0 + h / 2), Point2D(x0, y0 + h)),
+				stroke=self._stroke,
+				fill=self._fill
+			),
+			Polygon(
+				(Point2D(x1, y0 + h), Point2D(x0, y0 + 3 * h / 2), Point2D(x1, y0 + 2 * h)),
+				stroke=self._stroke,
+				fill=self._fill
+			),
+			LineSegment2D(Point2D(x1, y0 + h / 2), Point2D(x1, y0 + h), stroke=self._stroke)
+		]
+
+	def BidirectionalBufferReach(self, buffer: Symbol, port: SymbolPort) -> float:
+		"""
+		Return the distance from a bidirectional buffer's port to its triangles.
+
+		The enable on the north side ends at the driver's upper edge.
+
+		:param buffer: The buffer, a :class:`~pyEDAA.Symbol.Combinational.BidirectionalBuffer`.
+		:param port:   The buffer's port.
+		:returns:      The length of the port's lead and bubble.
+		"""
+		body = buffer._body
+		if port._side is PortSide.North:
+			fraction = (port._offset - body._minX) / (body._maxX - body._minX)
+			return body._minY + fraction * (body._maxY - body._minY) / 4
+
+		return self.Reach(buffer, port)
+
 	def _Slant(self, multiplexer: Symbol) -> float:
 		"""
 		Return the slant of a multiplexer's narrow side.
@@ -664,6 +729,15 @@ class IEC60617Style(Style):
 		:returns:    The rectangle and the qualifier.
 		"""
 		return self._Box(gate._body, self._GATE_QUALIFIERS[gate._FUNCTION], True)  # type: ignore[attr-defined]
+
+	def DrawBidirectionalBuffer(self, buffer: Symbol) -> list[Element2D[float]]:
+		"""
+		Return a bidirectional buffer's rectangle with the qualifying symbol of a buffer, ``1``.
+
+		:param buffer: The buffer, a :class:`~pyEDAA.Symbol.Combinational.BidirectionalBuffer`.
+		:returns:      The rectangle and the qualifier.
+		"""
+		return self._Box(buffer._body, "1", True)
 
 	def DrawMultiplexer(self, multiplexer: Symbol) -> list[Element2D[float]]:
 		"""

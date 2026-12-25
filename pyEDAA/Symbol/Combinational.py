@@ -29,7 +29,7 @@
 # ==================================================================================================================== #
 #
 """
-Combinational symbols: logic gates, tristate buffers, multiplexers and demultiplexers.
+Combinational symbols: logic gates, tristate and bidirectional buffers, multiplexers and demultiplexers.
 
 A gate's class names its logic function (:class:`AndGate`, :class:`NorGate`, ...), its parameters the number of
 inputs, the inverted inputs and the bit width. The shape comes from the drawing style: the distinctive shapes of
@@ -396,6 +396,106 @@ class TristateBuffer(Symbol):
 		:returns:     The distance of :meth:`Style.GateReach <pyEDAA.Symbol.Style.Style.GateReach>`.
 		"""
 		return style.GateReach(self, port)
+
+
+@export
+class BidirectionalBuffer(Symbol):
+	"""
+	A bidirectional buffer: input ``a`` and output ``y`` on the west side, the bidirectional port ``io`` on the east
+	side, and the output enable ``en`` on the north side.
+
+	A bidirectional buffer drives an I/O pad, for example. The driver from ``a`` to ``io`` is enabled by ``en``; the
+	receiver from ``io`` to ``y`` is always on. Port ``io`` is of direction
+	:attr:`PortDirection.InOut <pyEDAA.Symbol.PortDirection.InOut>`.
+	"""
+
+	_bitWidth:  Nullable[int]  #: Number of bits of the ports ``a``, ``y`` and ``io``, or ``None`` for single-bit pins.
+	_activeLow: bool           #: If ``True``, the enable is active low.
+
+	def __init__(self, width: Nullable[int] = None, *, activeLow: bool = False) -> None:
+		"""
+		Initializes a bidirectional buffer.
+
+		:param width:       Optional, number of bits of the ports ``a``, ``y`` and ``io``, or ``None`` for single-bit
+		                    pins. Default: ``None``.
+		:param activeLow:   Optional, if ``True``, the enable is active low. Default: ``False``.
+		:raises TypeError:  If parameter 'width' is not of type :class:`int`.
+		:raises ValueError: If parameter 'width' isn't positive.
+		:raises TypeError:  If parameter 'activeLow' is not of type :class:`bool`.
+		"""
+		super().__init__()
+
+		if width is not None:
+			if not isinstance(width, int) or isinstance(width, bool):
+				ex = TypeError("Parameter 'width' is not of type 'int'.")
+				ex.add_note(f"Got type '{getFullyQualifiedName(width)}'.")
+				raise ex
+			elif width < 1:
+				ex = ValueError("Parameter 'width' isn't positive.")
+				ex.add_note(f"Got value '{width}'.")
+				raise ex
+
+		if not isinstance(activeLow, bool):
+			ex = TypeError("Parameter 'activeLow' is not of type 'bool'.")
+			ex.add_note(f"Got type '{getFullyQualifiedName(activeLow)}'.")
+			raise ex
+
+		self._bitWidth =  width
+		self._activeLow = activeLow
+
+		lead =         self._LEAD
+		self._width =  2 * lead + 22.0
+		self._height = lead + 48.0
+		self._body =   BoundingBox2D(lead, lead, lead + 22.0, lead + 48.0)
+
+		SymbolPort("a", PortDirection.In, PortSide.West, lead + 12.0, width=width, parent=self)
+		SymbolPort("y", PortDirection.Out, PortSide.West, lead + 36.0, width=width, parent=self)
+		SymbolPort(
+			"en", PortDirection.In, PortSide.North, lead + 11.0,
+			kind=PortKind.Enable,
+			inverted=activeLow,
+			parent=self
+		)
+		SymbolPort("io", PortDirection.InOut, PortSide.East, lead + 24.0, width=width, parent=self)
+
+	@readonly
+	def BitWidth(self) -> Nullable[int]:
+		"""
+		Read-only property to access the number of bits of the ports ``a``, ``y`` and ``io`` (:attr:`_bitWidth`).
+
+		:returns: The number of bits, or ``None`` for single-bit pins.
+		"""
+		return self._bitWidth
+
+	@readonly
+	def ActiveLow(self) -> bool:
+		"""
+		Read-only property to access, if the enable is active low (:attr:`_activeLow`).
+
+		:returns: ``True``, if the enable has a bubble.
+		"""
+		return self._activeLow
+
+	def _DrawBody(self, style: Style) -> list[Element2D[float]]:
+		"""
+		Return the buffer's body in a style.
+
+		:param style: The drawing style.
+		:returns:     The shapes of :meth:`Style.DrawBidirectionalBuffer
+		              <pyEDAA.Symbol.Style.Style.DrawBidirectionalBuffer>`.
+		"""
+		return style.DrawBidirectionalBuffer(self)
+
+	def _Reach(self, style: Style, port: SymbolPort) -> float:
+		"""
+		Return the distance from a port to the buffer's outline in a style.
+
+		:param style: The drawing style.
+		:param port:  The buffer's port.
+		:returns:     The distance of :meth:`Style.BidirectionalBufferReach
+		              <pyEDAA.Symbol.Style.Style.BidirectionalBufferReach>`.
+		"""
+		return style.BidirectionalBufferReach(self, port)
 
 
 @export

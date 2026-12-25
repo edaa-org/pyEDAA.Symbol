@@ -17,16 +17,22 @@ A gate's class names its logic function: :class:`~pyEDAA.Symbol.Combinational.An
 :class:`~pyEDAA.Symbol.Combinational.XnorGate`, :class:`~pyEDAA.Symbol.Combinational.Buffer` and
 :class:`~pyEDAA.Symbol.Combinational.Inverter`. Its parameters are the number of inputs, the inverted inputs and the bit
 width of a bitwise gate. A :class:`~pyEDAA.Symbol.Combinational.TristateBuffer` has an output enable on its north side.
+A :class:`~pyEDAA.Symbol.Combinational.BidirectionalBuffer`, e.g. of an I/O pad, drives its bidirectional port ``io``
+(:attr:`PortDirection.InOut <pyEDAA.Symbol.PortDirection.InOut>`) from ``a`` while ``en`` is active, and returns its
+value on ``y``.
 
 .. pytooling:canvas::
-   :caption: Gates with three inputs, an inverted input, a 4-bit inverter and a tristate buffer with active-low enable.
+   :caption: Gates, a 4-bit inverter, a tristate buffer with active-low enable and a bidirectional buffer.
    :margin:  4
 
-   from pyEDAA.Symbol.Combinational import AndGate, NorGate, XnorGate, Inverter, TristateBuffer
+   from pyEDAA.Symbol.Combinational import AndGate, NorGate, XnorGate, Inverter, TristateBuffer, BidirectionalBuffer
    from pyEDAA.Symbol.Style         import IEEE91Style, IEC60617Style
 
    canvas =  Canvas2D(YAxisDirection.Down)
-   symbols = (AndGate(3), NorGate(invertedInputs=[0]), XnorGate(), Inverter(width=4), TristateBuffer(activeLow=True))
+   symbols = (
+     AndGate(3), NorGate(invertedInputs=[0]), XnorGate(), Inverter(4), TristateBuffer(activeLow=True),
+     BidirectionalBuffer()
+   )
    for y, style in ((0, IEEE91Style()), (80, IEC60617Style())):
      x = 0.0
      for symbol in symbols:

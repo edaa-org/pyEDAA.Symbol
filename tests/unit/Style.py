@@ -32,7 +32,8 @@
 from pyTooling.Cartesian2D.Groups  import Group2D
 from pyTooling.Cartesian2D.Drawing import Path, Polygon, Rectangle, Text, Circle
 
-from pyEDAA.Symbol.Combinational   import AndGate, OrGate, XorGate, NandGate, Multiplexer, Demultiplexer
+from pyEDAA.Symbol.Combinational   import AndGate, OrGate, XorGate, NandGate, BidirectionalBuffer, Multiplexer, \
+                                          Demultiplexer
 from pyEDAA.Symbol.Sequential      import DFlipFlop, ResetKind
 from pyEDAA.Symbol.Style           import IEEE91Style, IEC60617Style
 
@@ -84,6 +85,19 @@ class Drawing(SymbolTestcase):
 		self.assertIsInstance(AndGate().Draw(style).Children[0], Path)
 		self.assertIsInstance(Multiplexer().Draw(style).Children[0], Polygon)
 		self.assertIsInstance(Demultiplexer().Draw(style).Children[0], Polygon)
+
+	def test_BidirectionalBuffer(self) -> None:
+		buffer = BidirectionalBuffer()
+		for style, cls, count in (
+			(IEEE91Style(),   Polygon,   2),
+			(IEC60617Style(), Rectangle, 1)
+		):
+			with self.subTest(style=style.__class__.__name__):
+				group =  buffer.Draw(style)
+				shapes = [child for child in group.Children if isinstance(child, cls)]
+				self.assertEqual(count, len(shapes))
+				self.assertListEqual(["a", "y", "en", "io"], list(group.Ports))
+				self.assertEqual(1.0, group.Ports["io"].Direction.XOffset)
 
 	def test_IEEE91_Trapezoids(self) -> None:
 		style = IEEE91Style()

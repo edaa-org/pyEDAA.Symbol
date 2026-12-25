@@ -32,9 +32,10 @@
 from pyTooling.MetaClasses       import AbstractClassError
 from pyTooling.Graph.Layout      import PortSide
 
-from pyEDAA.Symbol               import PortKind
+from pyEDAA.Symbol               import PortDirection, PortKind
 from pyEDAA.Symbol.Combinational import LogicFunction, Gate, AndGate, NandGate, OrGate, NorGate, XorGate, XnorGate, \
-                                        Buffer, Inverter, TristateBuffer, MultiplexerBase, Multiplexer, Demultiplexer
+                                        Buffer, Inverter, TristateBuffer, BidirectionalBuffer, MultiplexerBase, \
+                                        Multiplexer, Demultiplexer
 
 from tests.unit                  import SymbolTestcase
 
@@ -126,6 +127,34 @@ class Gates(SymbolTestcase):
 		self.assertTrue(buffer["en"].Inverted)
 		self.assertTrue(buffer.ActiveLow)
 		self.assertEqual(4, buffer.BitWidth)
+
+	def test_BidirectionalBuffer(self) -> None:
+		buffer = BidirectionalBuffer(8, activeLow=True)
+
+		self.assertPortNames(buffer, "a y en io")
+		self.assertIs(PortDirection.InOut, buffer["io"].Direction)
+		self.assertIs(PortSide.East, buffer["io"].Side)
+		self.assertTupleEqual(("io", ), tuple(port.Name for port in buffer.InOutPorts))
+		self.assertTupleEqual(("a", "en"), tuple(port.Name for port in buffer.InputPorts))
+		self.assertTupleEqual(("y", ), tuple(port.Name for port in buffer.OutputPorts))
+		self.assertEqual((2, 1, 1), (buffer.InputCount, buffer.OutputCount, buffer.InOutCount))
+		self.assertEqual(8, buffer.BitWidth)
+		self.assertEqual(8, buffer["io"].Width)
+		self.assertIsNone(buffer["en"].Width)
+		self.assertTrue(buffer["en"].Inverted)
+		self.assertTrue(buffer.ActiveLow)
+
+	def test_BidirectionalBuffer_ParameterChecks(self) -> None:
+		for arguments, keywords, exception, message in (
+			((True, ), {},                   TypeError,  "Parameter 'width' is not of type 'int'."),
+			((0, ),    {},                   ValueError, "Parameter 'width' isn't positive."),
+			((),       {"activeLow": 1},     TypeError,  "Parameter 'activeLow' is not of type 'bool'."),
+		):
+			with self.subTest(message=message):
+				with self.assertRaises(exception) as context:
+					BidirectionalBuffer(*arguments, **keywords)
+
+				self.assertEqual(message, str(context.exception))
 
 	def test_Abstract(self) -> None:
 		with self.assertRaises(AbstractClassError):
