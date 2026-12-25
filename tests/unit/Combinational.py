@@ -1,0 +1,178 @@
+# ==================================================================================================================== #
+#              _____ ____    _        _      ____                  _           _                                       #
+#  _ __  _   _| ____|  _ \  / \      / \    / ___| _   _ _ __ ___ | |__   ___ | |                                      #
+# | '_ \| | | |  _| | | | |/ _ \    / _ \   \___ \| | | | '_ ` _ \| '_ \ / _ \| |                                      #
+# | |_) | |_| | |___| |_| / ___ \  / ___ \ _ ___) | |_| | | | | | | |_) | (_) | |                                      #
+# | .__/ \__, |_____|____/_/   \_\/_/   \_(_)____/ \__, |_| |_| |_|_.__/ \___/|_|                                      #
+# |_|    |___/                                     |___/                                                               #
+# ==================================================================================================================== #
+# Authors:                                                                                                             #
+#   Patrick Lehmann                                                                                                    #
+#                                                                                                                      #
+# License:                                                                                                             #
+# ==================================================================================================================== #
+# Copyright 2026-2026 Electronic Design Automation Abstraction (EDA²)                                                  #
+#                                                                                                                      #
+# Licensed under the Apache License, Version 2.0 (the "License");                                                      #
+# you may not use this file except in compliance with the License.                                                     #
+# You may obtain a copy of the License at                                                                              #
+#                                                                                                                      #
+#   http://www.apache.org/licenses/LICENSE-2.0                                                                         #
+#                                                                                                                      #
+# Unless required by applicable law or agreed to in writing, software                                                  #
+# distributed under the License is distributed on an "AS IS" BASIS,                                                    #
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.                                             #
+# See the License for the specific language governing permissions and                                                  #
+# limitations under the License.                                                                                       #
+#                                                                                                                      #
+# SPDX-License-Identifier: Apache-2.0                                                                                  #
+# ==================================================================================================================== #
+#
+"""Unit tests of :mod:`pyEDAA.Symbol.Combinational`."""
+from pyTooling.MetaClasses       import AbstractClassError
+from pyTooling.Graph.Layout      import PortSide
+
+from pyEDAA.Symbol               import PortKind
+from pyEDAA.Symbol.Combinational import LogicFunction, Gate, AndGate, NandGate, OrGate, NorGate, XorGate, XnorGate, \
+                                        Buffer, Inverter, TristateBuffer, Multiplexer, Demultiplexer
+
+from tests.unit                  import SymbolTestcase
+
+
+if __name__ == "__main__":  # pragma: no cover
+	print("ERROR: you called a testcase declaration file as an executable module.")
+	print("Use: 'python -m unittest <testcase module>'")
+	exit(1)
+
+
+class Gates(SymbolTestcase):
+	def test_AndGate(self) -> None:
+		gate = AndGate(3, invertedInputs=[1], width=4)
+
+		self.assertPortNames(gate, "i0 i1 i2 y")
+		self.assertIs(LogicFunction.And, gate.Function)
+		self.assertFalse(gate.IsOutputInverted)
+		self.assertEqual(3, gate.InputCount)
+		self.assertSetEqual({1}, set(gate.InvertedInputs))
+		self.assertEqual(4, gate.BitWidth)
+		self.assertTrue(gate["i1"].Inverted)
+		self.assertFalse(gate["i0"].Inverted)
+		self.assertEqual(4, gate["y"].Width)
+
+	def test_InvertedOutputs(self) -> None:
+		for cls, function in (
+			(NandGate, LogicFunction.And),
+			(NorGate,  LogicFunction.Or),
+			(XnorGate, LogicFunction.Xor)
+		):
+			with self.subTest(gate=cls.__name__):
+				gate = cls()
+				self.assertPortNames(gate, "i0 i1 y")
+				self.assertIs(function, gate.Function)
+				self.assertTrue(gate.IsOutputInverted)
+				self.assertTrue(gate["y"].Inverted)
+				self.assertEqual(AndGate().Width + 6, gate.Width)
+
+	def test_NonInvertedOutputs(self) -> None:
+		for cls, function in (
+			(AndGate, LogicFunction.And),
+			(OrGate,  LogicFunction.Or),
+			(XorGate, LogicFunction.Xor)
+		):
+			with self.subTest(gate=cls.__name__):
+				gate = cls()
+				self.assertIs(function, gate.Function)
+				self.assertFalse(gate["y"].Inverted)
+
+	def test_Buffer(self) -> None:
+		buffer = Buffer(width=8)
+
+		self.assertPortNames(buffer, "a y")
+		self.assertIs(LogicFunction.Buffer, buffer.Function)
+		self.assertFalse(buffer["y"].Inverted)
+		self.assertEqual(8, buffer["a"].Width)
+
+	def test_Inverter(self) -> None:
+		inverter = Inverter()
+
+		self.assertPortNames(inverter, "a y")
+		self.assertIsInstance(inverter, Buffer)
+		self.assertTrue(inverter["y"].Inverted)
+
+	def test_TristateBuffer(self) -> None:
+		buffer = TristateBuffer(width=4, activeLow=True)
+
+		self.assertPortNames(buffer, "a en y")
+		self.assertIs(PortSide.North, buffer["en"].Side)
+		self.assertIs(PortKind.Enable, buffer["en"].Kind)
+		self.assertTrue(buffer["en"].Inverted)
+		self.assertTrue(buffer.ActiveLow)
+		self.assertEqual(4, buffer.BitWidth)
+
+	def test_Abstract(self) -> None:
+		with self.assertRaises(AbstractClassError):
+			Gate()
+
+	def test_ParameterChecks(self) -> None:
+		for arguments, keywords, exception, message in (
+			((None, ), {},                          ValueError, "Parameter 'inputs' is None."),
+			(("2", ),  {},                          TypeError,  "Parameter 'inputs' is not of type 'int'."),
+			((1, ),    {},                          ValueError, "Parameter 'inputs' is less than 2."),
+			((2, ),    {"invertedInputs": 1},       TypeError,  "Parameter 'invertedInputs' is not iterable."),
+			((2, ),    {"invertedInputs": ["0"]},   TypeError,  "Parameter 'invertedInputs' contains an element not of "
+			                                                    "type 'int'."),
+			((2, ),    {"invertedInputs": [2]},     ValueError, "Parameter 'invertedInputs' contains an index out of "
+			                                                    "range 0..1."),
+			((2, ),    {"width": None},             ValueError, "Parameter 'width' is None."),
+			((2, ),    {"width": True},             TypeError,  "Parameter 'width' is not of type 'int'."),
+			((2, ),    {"width": 0},                ValueError, "Parameter 'width' isn't positive."),
+		):
+			with self.subTest(message=message):
+				with self.assertRaises(exception) as context:
+					AndGate(*arguments, **keywords)
+
+				self.assertEqual(message, str(context.exception))
+
+
+class Multiplexers(SymbolTestcase):
+	def test_Multiplexer(self) -> None:
+		mux = Multiplexer(4, width=8)
+
+		self.assertPortNames(mux, "d0 d1 d2 d3 sel y")
+		self.assertEqual(4, mux.DataCount)
+		self.assertEqual(8, mux.BitWidth)
+		self.assertEqual(2, mux.SelectWidth)
+		self.assertIs(PortSide.South, mux["sel"].Side)
+		self.assertIs(PortKind.Select, mux["sel"].Kind)
+		self.assertEqual(2, mux["sel"].Width)
+		self.assertEqual("3", mux["d3"].Label)
+
+	def test_SelectWidth(self) -> None:
+		for inputs, width in (
+			(2, 1),
+			(3, 2),
+			(4, 2),
+			(5, 3),
+			(16, 4)
+		):
+			with self.subTest(inputs=inputs):
+				self.assertEqual(width, Multiplexer(inputs).SelectWidth)
+
+	def test_Demultiplexer(self) -> None:
+		demux = Demultiplexer(3)
+
+		self.assertPortNames(demux, "a y0 y1 y2 sel")
+		self.assertIs(PortSide.West, demux["a"].Side)
+		self.assertIs(PortSide.East, demux["y2"].Side)
+		self.assertEqual(2, demux.SelectWidth)
+
+	def test_ParameterChecks(self) -> None:
+		for cls, name in (
+			(Multiplexer,   "inputs"),
+			(Demultiplexer, "outputs")
+		):
+			with self.subTest(cls=cls.__name__):
+				with self.assertRaises(ValueError) as context:
+					cls(1)
+
+				self.assertEqual(f"Parameter '{name}' is less than 2.", str(context.exception))

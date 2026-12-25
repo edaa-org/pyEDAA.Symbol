@@ -31,3 +31,34 @@
 """
 Helper classes for unit tests.
 """
+from pyTooling.Graph.Layout import PortSide
+from pyTooling.Testing      import Testcase
+
+from pyEDAA.Symbol          import Symbol
+
+
+class SymbolTestcase(Testcase):
+	"""A testcase with assertions on symbols."""
+
+	def assertPortsOnBox(self, symbol: Symbol) -> None:
+		"""
+		Assert, that every port of a symbol lies on its side of the symbol's box, and the body lies inside the box.
+
+		:param symbol: The symbol to check.
+		"""
+		body = symbol.Body
+		self.assertTrue(0 <= body.MinX <= body.MaxX <= symbol.Width, f"Body of {symbol!r} isn't inside the box.")
+		self.assertTrue(0 <= body.MinY <= body.MaxY <= symbol.Height, f"Body of {symbol!r} isn't inside the box.")
+		for port in symbol:
+			length = symbol.Height if port.Side is PortSide.West or port.Side is PortSide.East else symbol.Width
+			self.assertTrue(0 < port.Offset < length, f"Port {port!r} of {symbol!r} isn't on its side.")
+
+	def assertPortNames(self, symbol: Symbol, names: str) -> None:
+		"""
+		Assert the names of a symbol's ports, in the order the symbol added them.
+
+		:param symbol: The symbol to check.
+		:param names:  The expected names, separated by spaces.
+		"""
+		self.assertListEqual(names.split(), [port.Name for port in symbol])
+		self.assertPortsOnBox(symbol)
