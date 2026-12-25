@@ -29,7 +29,9 @@ shapes of IEC 60617-12 and DIN EN 60617-12.
    from pyEDAA.Symbol.Style         import IEEE91Style, IEC60617Style
 
    canvas =  Canvas2D(YAxisDirection.Down)
-   symbols = (AndGate(), OrGate(), XorGate(), Inverter(), DFlipFlop(reset=ResetKind.Asynchronous), Multiplexer(4, width=8))
+   symbols = (
+     AndGate(), OrGate(), XorGate(), Inverter(), DFlipFlop(reset=ResetKind.Asynchronous), Multiplexer(4, width=8)
+   )
    for y, style in ((0, IEEE91Style()), (110, IEC60617Style())):
      x = 0.0
      for symbol in symbols:
