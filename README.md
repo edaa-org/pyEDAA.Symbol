@@ -1,0 +1,3 @@
+# pyEDAA.Symbol
+
+Schematic Symbols
