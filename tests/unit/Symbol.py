@@ -32,11 +32,13 @@
 from typing                      import ClassVar
 
 from pyTooling.MetaClasses       import AbstractClassError
+from pyTooling.Cartesian2D       import Element2D, BoundingBox2D
 from pyTooling.Graph.Layout      import PortSide, PortConstraint
 from pyTooling.Testing           import Testcase
 
 from pyEDAA.Symbol               import PortDirection, PortKind, SymbolPort, Symbol, BlockSymbol
 from pyEDAA.Symbol.Combinational import AndGate
+from pyEDAA.Symbol.Style         import Style
 
 
 if __name__ == "__main__":  # pragma: no cover
@@ -191,12 +193,55 @@ class Symbols(Testcase):
 		with self.assertRaises(AbstractClassError):
 			BlockSymbol()
 
-	def test_EmptyBox(self) -> None:
+	def test_Box(self) -> None:
 		class Block(BlockSymbol):
 			_QUALIFIER: ClassVar[str] = ""  #: No qualifying symbol.
 
-		block = Block()
+		block = Block(2, 1, 0, 1, 30.0)
+		body =  block.Body
 
-		self.assertEqual((0.0, 0.0), (block.Width, block.Height))
-		self.assertEqual((0.0, 0.0, 0.0, 0.0), (block.Body.MinX, block.Body.MinY, block.Body.MaxX, block.Body.MaxY))
+		self.assertEqual((46.0, 56.0), (block.Width, block.Height))
+		self.assertEqual((8.0, 0.0, 38.0, 48.0), (body.MinX, body.MinY, body.MaxX, body.MaxY))
 		self.assertEqual(0, len(block))
+
+	def test_ParameterChecks(self) -> None:
+		class Box(Symbol):
+			def _DrawBody(self, style: Style) -> list[Element2D[float]]:
+				return []
+
+		body = BoundingBox2D(0, 0, 10, 10)
+		for arguments, exception, message in (
+			((None, 10, body),                         ValueError, "Parameter 'width' is None."),
+			(("10", 10, body),                         TypeError,  "Parameter 'width' is not of type 'float' or 'int'."),
+			((-1, 10, body),                           ValueError, "Parameter 'width' is negative."),
+			((10, None, body),                         ValueError, "Parameter 'height' is None."),
+			((10, True, body),                         TypeError,  "Parameter 'height' is not of type 'float' or 'int'."),
+			((10, -1, body),                           ValueError, "Parameter 'height' is negative."),
+			((10, 10, None),                           ValueError, "Parameter 'body' is None."),
+			((10, 10, (0, 0, 10, 10)),                 TypeError,  "Parameter 'body' is not of type 'BoundingBox2D'."),
+			((10, 10, BoundingBox2D(0, 0, 12, 10)),    ValueError, "Parameter 'body' isn't inside the box."),
+		):
+			with self.subTest(message=message):
+				with self.assertRaises(exception) as context:
+					Box(*arguments)
+
+				self.assertEqual(message, str(context.exception))
+
+	def test_ParameterChecks_BlockSymbol(self) -> None:
+		class Block(BlockSymbol):
+			_QUALIFIER: ClassVar[str] = ""  #: No qualifying symbol.
+
+		for arguments, exception, message in (
+			((None, 0, 0, 0, 30.0), ValueError, "Parameter 'west' is None."),
+			((0, "1", 0, 0, 30.0),  TypeError,  "Parameter 'east' is not of type 'int'."),
+			((0, 0, -1, 0, 30.0),   ValueError, "Parameter 'north' is negative."),
+			((0, 0, 0, 1.0, 30.0),  TypeError,  "Parameter 'south' is not of type 'int'."),
+			((0, 0, 0, 0, None),    ValueError, "Parameter 'bodyWidth' is None."),
+			((0, 0, 0, 0, "30"),    TypeError,  "Parameter 'bodyWidth' is not of type 'float' or 'int'."),
+			((0, 0, 0, 0, -1),      ValueError, "Parameter 'bodyWidth' is negative."),
+		):
+			with self.subTest(message=message):
+				with self.assertRaises(exception) as context:
+					Block(*arguments)
+
+				self.assertEqual(message, str(context.exception))

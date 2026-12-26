@@ -104,8 +104,6 @@ class Gate(Symbol):
 		:raises TypeError:     If an element of parameter 'invertedInputs' is not of type :class:`int`.
 		:raises ValueError:    If an element of parameter 'invertedInputs' is no input's index.
 		"""
-		super().__init__()
-
 		if inputs is None:
 			raise ValueError("Parameter 'inputs' is None.")
 		elif not isinstance(inputs, int) or isinstance(inputs, bool):
@@ -146,17 +144,15 @@ class Gate(Symbol):
 
 				inverted.add(index)
 
+		pitch =  self._PITCH
+		lead =   self._LEAD
+		height = 24.0 if self._FUNCTION is LogicFunction.Buffer else max(30.0, (inputs + 1) * pitch)
+		body =   22.0 if self._FUNCTION is LogicFunction.Buffer else max(30.0, height / 2 + 16)
+		bubble = 2 * self._BUBBLE if self._INVERTED else 0.0
+		super().__init__(2 * lead + body + bubble, height, BoundingBox2D(lead, 0.0, lead + body, height))
+
 		self._invertedInputs = frozenset(inverted)
 		self._bits =           bits
-
-		pitch =        self._PITCH
-		lead =         self._LEAD
-		height =       24.0 if self._FUNCTION is LogicFunction.Buffer else max(30.0, (inputs + 1) * pitch)
-		body =         22.0 if self._FUNCTION is LogicFunction.Buffer else max(30.0, height / 2 + 16)
-		bubble =       2 * self._BUBBLE if self._INVERTED else 0.0
-		self._width =  2 * lead + body + bubble
-		self._height = height
-		self._body =   BoundingBox2D(lead, 0.0, lead + body, height)
 
 		for index in range(inputs):
 			SymbolPort(
@@ -326,8 +322,6 @@ class TristateBuffer(Symbol):
 		:raises ValueError: If parameter 'bits' isn't positive.
 		:raises TypeError:  If parameter 'activeLow' is not of type :class:`bool`.
 		"""
-		super().__init__()
-
 		if bits is not None:
 			if not isinstance(bits, int) or isinstance(bits, bool):
 				ex = TypeError("Parameter 'bits' is not of type 'int'.")
@@ -343,13 +337,11 @@ class TristateBuffer(Symbol):
 			ex.add_note(f"Got type '{getFullyQualifiedName(activeLow)}'.")
 			raise ex
 
+		lead = self._LEAD
+		super().__init__(2 * lead + 22.0, lead + 24.0, BoundingBox2D(lead, lead, lead + 22.0, lead + 24.0))
+
 		self._bits =      bits
 		self._activeLow = activeLow
-
-		lead =         self._LEAD
-		self._width =  2 * lead + 22.0
-		self._height = lead + 24.0
-		self._body =   BoundingBox2D(lead, lead, lead + 22.0, lead + 24.0)
 
 		SymbolPort("a", PortDirection.In, PortSide.West, lead + 12.0, bits=bits, parent=self)
 		SymbolPort(
@@ -423,8 +415,6 @@ class BidirectionalBuffer(Symbol):
 		:raises ValueError: If parameter 'bits' isn't positive.
 		:raises TypeError:  If parameter 'activeLow' is not of type :class:`bool`.
 		"""
-		super().__init__()
-
 		if bits is not None:
 			if not isinstance(bits, int) or isinstance(bits, bool):
 				ex = TypeError("Parameter 'bits' is not of type 'int'.")
@@ -440,13 +430,11 @@ class BidirectionalBuffer(Symbol):
 			ex.add_note(f"Got type '{getFullyQualifiedName(activeLow)}'.")
 			raise ex
 
+		lead = self._LEAD
+		super().__init__(2 * lead + 22.0, lead + 48.0, BoundingBox2D(lead, lead, lead + 22.0, lead + 48.0))
+
 		self._bits =      bits
 		self._activeLow = activeLow
-
-		lead =         self._LEAD
-		self._width =  2 * lead + 22.0
-		self._height = lead + 48.0
-		self._body =   BoundingBox2D(lead, lead, lead + 22.0, lead + 48.0)
 
 		SymbolPort("a", PortDirection.In, PortSide.West, lead + 12.0, bits=bits, parent=self)
 		SymbolPort("y", PortDirection.Out, PortSide.West, lead + 36.0, bits=bits, parent=self)
@@ -528,8 +516,6 @@ class MultiplexerBase(Symbol):
 		:raises TypeError:  If parameter 'bits' is not of type :class:`int`.
 		:raises ValueError: If parameter 'bits' isn't positive.
 		"""
-		super().__init__()
-
 		if count is None:
 			raise ValueError(f"Parameter '{self._COUNT_PARAMETER}' is None.")
 		elif not isinstance(count, int) or isinstance(count, bool):
@@ -551,14 +537,12 @@ class MultiplexerBase(Symbol):
 				ex.add_note(f"Got value '{bits}'.")
 				raise ex
 
+		lead =   self._LEAD
+		height = (count + 3) * self._PITCH
+		super().__init__(2 * lead + 30.0, height + lead, BoundingBox2D(lead, 0.0, lead + 30.0, height))
+
 		self._dataCount = count
 		self._bits =      bits
-
-		lead =         self._LEAD
-		height =       (count + 3) * self._PITCH
-		self._width =  2 * lead + 30.0
-		self._height = height + lead
-		self._body =   BoundingBox2D(lead, 0.0, lead + 30.0, height)
 
 	@readonly
 	def DataCount(self) -> int:

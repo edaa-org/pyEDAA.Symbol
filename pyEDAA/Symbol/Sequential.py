@@ -75,6 +75,8 @@ _ClockEdge = ClockEdge
 class ClockedBlock(BlockSymbol):
 	"""
 	Abstract base-class of clocked block symbols, triggered by a clock's edge or level: bits and an optional reset.
+
+	The reset ``rst`` is the only port on the south side (:meth:`_AddReset`).
 	"""
 
 	_bits:      Nullable[int]        #: Number of bits of the data ports, or ``None`` for single-bit pins.
@@ -85,21 +87,29 @@ class ClockedBlock(BlockSymbol):
 		self,
 		bits:      Nullable[int],
 		reset:     Nullable[ResetKind],
-		activeLow: bool
+		activeLow: bool,
+		west:      int,
+		east:      int,
+		north:     int,
+		bodyWidth: float
 	) -> None:
 		"""
-		Initializes a clocked block symbol.
+		Initializes a clocked block symbol with the box and body for its number of ports per side.
+
+		The south side holds the reset, if the block has one.
 
 		:param bits:        Number of bits of the data ports, or ``None`` for single-bit pins.
 		:param reset:       Kind of the reset input, or ``None`` without reset.
 		:param activeLow:   If ``True``, the reset and preset inputs are active low.
+		:param west:        Number of ports on the west side.
+		:param east:        Number of ports on the east side.
+		:param north:       Number of ports on the north side.
+		:param bodyWidth:   Smallest width of the body.
 		:raises TypeError:  If parameter 'bits' is not of type :class:`int`.
 		:raises ValueError: If parameter 'bits' isn't positive.
 		:raises TypeError:  If parameter 'reset' is not of type :class:`ResetKind`.
 		:raises TypeError:  If parameter 'activeLow' is not of type :class:`bool`.
 		"""
-		super().__init__()
-
 		if bits is not None:
 			if not isinstance(bits, int) or isinstance(bits, bool):
 				ex = TypeError("Parameter 'bits' is not of type 'int'.")
@@ -119,6 +129,8 @@ class ClockedBlock(BlockSymbol):
 			ex = TypeError("Parameter 'activeLow' is not of type 'bool'.")
 			ex.add_note(f"Got type '{getFullyQualifiedName(activeLow)}'.")
 			raise ex
+
+		super().__init__(west, east, north, 1 if reset is not None else 0, bodyWidth)
 
 		self._bits =      bits
 		self._reset =     reset
@@ -264,16 +276,20 @@ class StorageElement(ClockedBlock):
 		reset:          Nullable[ResetKind],
 		preset:         Nullable[ResetKind],
 		activeLow:      bool,
-		invertedOutput: bool
+		invertedOutput: bool,
+		controls:       int
 	) -> None:
 		"""
-		Initializes a storage element.
+		Initializes a storage element with the box and body for its data inputs, control inputs and outputs.
+
+		A derived class adds the ports (:meth:`_AddPorts`).
 
 		:param bits:           Number of bits of the data inputs and outputs, or ``None`` for single-bit pins.
 		:param reset:          Kind of the reset input, or ``None`` without reset.
 		:param preset:         Kind of the preset input, or ``None`` without preset.
 		:param activeLow:      If ``True``, reset and preset are active low.
 		:param invertedOutput: If ``True``, the element has the inverted output ``qn``.
+		:param controls:       Number of control inputs below the data inputs, the clock included.
 		:raises TypeError:     If parameter 'bits' is not of type :class:`int`.
 		:raises ValueError:    If parameter 'bits' isn't positive.
 		:raises TypeError:     If parameter 'reset' is not of type :class:`ResetKind`.
@@ -281,8 +297,6 @@ class StorageElement(ClockedBlock):
 		:raises TypeError:     If parameter 'activeLow' is not of type :class:`bool`.
 		:raises TypeError:     If parameter 'invertedOutput' is not of type :class:`bool`.
 		"""
-		super().__init__(bits, reset, activeLow)
-
 		if preset is not None and not isinstance(preset, ResetKind):
 			ex = TypeError("Parameter 'preset' is not of type 'ResetKind'.")
 			ex.add_note(f"Got type '{getFullyQualifiedName(preset)}'.")
@@ -292,6 +306,16 @@ class StorageElement(ClockedBlock):
 			ex = TypeError("Parameter 'invertedOutput' is not of type 'bool'.")
 			ex.add_note(f"Got type '{getFullyQualifiedName(invertedOutput)}'.")
 			raise ex
+
+		super().__init__(
+			bits,
+			reset,
+			activeLow,
+			len(self._DATA_INPUTS) + controls,
+			2 if invertedOutput else 1,
+			1 if preset is not None else 0,
+			self._BODY_WIDTH
+		)
 
 		self._preset =         preset
 		self._invertedOutput = invertedOutput
@@ -316,15 +340,12 @@ class StorageElement(ClockedBlock):
 
 	def _AddPorts(self, controls: int) -> None:
 		"""
-		Arrange the storage element and add its ports: data inputs, control inputs, outputs, preset and reset.
+		Add the storage element's ports: data inputs, control inputs, outputs, preset and reset.
 
 		:param controls: Number of control inputs below the data inputs, the clock included.
 		"""
-		west =  len(self._DATA_INPUTS) + controls
-		east =  2 if self._invertedOutput else 1
-		north = 1 if self._preset is not None else 0
-		south = 1 if self._reset is not None else 0
-		self._Arrange(west, east, north, south, self._BODY_WIDTH)
+		west = len(self._DATA_INPUTS) + controls
+		east = 2 if self._invertedOutput else 1
 
 		for index, name in enumerate(self._DATA_INPUTS):
 			offset = self._Offset(PortSide.West, index, west)
@@ -406,8 +427,8 @@ class FlipFlop(StorageElement, EdgeTriggeredMixin):
 		:raises TypeError:     If parameter 'activeLow' is not of type :class:`bool`.
 		:raises TypeError:     If parameter 'invertedOutput' is not of type :class:`bool`.
 		"""
-		super().__init__(bits, reset, preset, activeLow, invertedOutput)
 		EdgeTriggeredMixin.__init__(self, clockEdge, enable)
+		super().__init__(bits, reset, preset, activeLow, invertedOutput, 2 if enable else 1)
 
 		self._AddPorts(2 if enable else 1)
 
@@ -533,12 +554,12 @@ class Latch(StorageElement):
 		:raises TypeError:     If parameter 'activeLow' is not of type :class:`bool`.
 		:raises TypeError:     If parameter 'invertedOutput' is not of type :class:`bool`.
 		"""
-		super().__init__(bits, reset, preset, activeLow, invertedOutput)
-
 		if not isinstance(gateActiveLow, bool):
 			ex = TypeError("Parameter 'gateActiveLow' is not of type 'bool'.")
 			ex.add_note(f"Got type '{getFullyQualifiedName(gateActiveLow)}'.")
 			raise ex
+
+		super().__init__(bits, reset, preset, activeLow, invertedOutput, 1)
 
 		self._gateActiveLow = gateActiveLow
 

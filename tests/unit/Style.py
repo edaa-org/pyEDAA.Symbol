@@ -153,7 +153,7 @@ class Drawing(SymbolTestcase):
 		class Block(BlockSymbol):
 			_QUALIFIER: ClassVar[str] = "+"  #: Qualifying symbol of an adder.
 
-		block =     Block()
+		block =     Block(0, 0, 1, 2, 30.0)
 		carryIn =   SymbolPort("ci", PortDirection.In, PortSide.North, 12, kind=PortKind.Carry, parent=block)
 		carryOut =  SymbolPort("co", PortDirection.Out, PortSide.South, 12, kind=PortKind.Carry, parent=block)
 		carryNext = SymbolPort("c4", PortDirection.Out, PortSide.East, 12, kind=PortKind.Carry, label="C4", parent=block)

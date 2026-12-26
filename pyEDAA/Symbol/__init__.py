@@ -437,15 +437,56 @@ class Symbol(metaclass=ExtendedType, slots=True):
 	_outputPorts: list[SymbolPort]       #: The ports of direction ``Out``, in the order they were added.
 	_inOutPorts:  list[SymbolPort]       #: The ports of direction ``InOut``, in the order they were added.
 
-	def __init__(self) -> None:
+	def __init__(self, width: float, height: float, body: BoundingBox2D[float]) -> None:
 		"""
-		Initializes a symbol with an empty box and body, and without ports.
+		Initializes a symbol with its box and body, and without ports.
 
-		A derived class checks its parameters, then sets the box and the body it computes from them, and adds the ports.
+		A derived class checks its parameters, computes the box and the body from them, and passes them to this
+		initializer; then it adds the ports.
+
+		:param width:       Width of the symbol's box.
+		:param height:      Height of the symbol's box.
+		:param body:        The area of the box, the outline is drawn in.
+		:raises ValueError: If parameter 'width' is None.
+		:raises TypeError:  If parameter 'width' is not of type :class:`float` or :class:`int`.
+		:raises ValueError: If parameter 'width' is negative.
+		:raises ValueError: If parameter 'height' is None.
+		:raises TypeError:  If parameter 'height' is not of type :class:`float` or :class:`int`.
+		:raises ValueError: If parameter 'height' is negative.
+		:raises ValueError: If parameter 'body' is None.
+		:raises TypeError:  If parameter 'body' is not of type :class:`~pyTooling.Cartesian2D.BoundingBox2D`.
+		:raises ValueError: If parameter 'body' isn't inside the box.
 		"""
-		self._width =       0.0
-		self._height =      0.0
-		self._body =        BoundingBox2D(0.0, 0.0, 0.0, 0.0)
+		for name, size in (
+			("width",  width),
+			("height", height)
+		):
+			if size is None:
+				raise ValueError(f"Parameter '{name}' is None.")
+			elif not isinstance(size, (float, int)) or isinstance(size, bool):
+				ex = TypeError(f"Parameter '{name}' is not of type 'float' or 'int'.")
+				ex.add_note(f"Got type '{getFullyQualifiedName(size)}'.")
+				raise ex
+			elif size < 0:
+				ex = ValueError(f"Parameter '{name}' is negative.")
+				ex.add_note(f"Got value '{size}'.")
+				raise ex
+
+		if body is None:
+			raise ValueError("Parameter 'body' is None.")
+		elif not isinstance(body, BoundingBox2D):
+			ex = TypeError("Parameter 'body' is not of type 'BoundingBox2D'.")
+			ex.add_note(f"Got type '{getFullyQualifiedName(body)}'.")
+			raise ex
+		elif not (0 <= body._minX <= body._maxX <= width and 0 <= body._minY <= body._maxY <= height):
+			ex = ValueError("Parameter 'body' isn't inside the box.")
+			ex.add_note(f"Got body from ({body._minX:g}, {body._minY:g}) to ({body._maxX:g}, {body._maxY:g}).")
+			ex.add_note(f"Got box of {width:g}x{height:g}.")
+			raise ex
+
+		self._width =       float(width)
+		self._height =      float(height)
+		self._body =        body
 		self._ports =       {}
 		self._inputPorts =  []
 		self._outputPorts = []
@@ -683,15 +724,78 @@ class BlockSymbol(Symbol):
 
 	_rowStart:  float                   #: Offset of the row above the first west and east port.
 
-	def __init__(self) -> None:
+	def __init__(self, west: int, east: int, north: int, south: int, bodyWidth: float) -> None:
 		"""
-		Initializes a block symbol with an empty box and body, and without ports.
+		Initializes a block symbol with the box and body for its number of ports per side, and without ports.
 
-		A derived class checks its parameters, then arranges the block (:meth:`_Arrange`) and adds the ports.
+		West and east ports are one :attr:`_PITCH` apart, starting one pitch below the body's top; north and south ports
+		divide the body's width evenly. A side with ports gets a lead of :attr:`_LEAD` between box and body. The body
+		reserves a row of one pitch for the qualifier (:attr:`_HEADER`), and a row for the labels of north and of south
+		ports. A derived class checks its parameters, counts its ports per side and passes the counts to this initializer;
+		then it adds the ports at the offsets of :meth:`_Offset`.
+
+		:param west:        Number of ports on the west side.
+		:param east:        Number of ports on the east side.
+		:param north:       Number of ports on the north side.
+		:param south:       Number of ports on the south side.
+		:param bodyWidth:   Smallest width of the body.
+		:raises ValueError: If parameter 'west' is None.
+		:raises TypeError:  If parameter 'west' is not of type :class:`int`.
+		:raises ValueError: If parameter 'west' is negative.
+		:raises ValueError: If parameter 'east' is None.
+		:raises TypeError:  If parameter 'east' is not of type :class:`int`.
+		:raises ValueError: If parameter 'east' is negative.
+		:raises ValueError: If parameter 'north' is None.
+		:raises TypeError:  If parameter 'north' is not of type :class:`int`.
+		:raises ValueError: If parameter 'north' is negative.
+		:raises ValueError: If parameter 'south' is None.
+		:raises TypeError:  If parameter 'south' is not of type :class:`int`.
+		:raises ValueError: If parameter 'south' is negative.
+		:raises ValueError: If parameter 'bodyWidth' is None.
+		:raises TypeError:  If parameter 'bodyWidth' is not of type :class:`float` or :class:`int`.
+		:raises ValueError: If parameter 'bodyWidth' is negative.
 		"""
-		super().__init__()
+		for name, count in (
+			("west",  west),
+			("east",  east),
+			("north", north),
+			("south", south)
+		):
+			if count is None:
+				raise ValueError(f"Parameter '{name}' is None.")
+			elif not isinstance(count, int) or isinstance(count, bool):
+				ex = TypeError(f"Parameter '{name}' is not of type 'int'.")
+				ex.add_note(f"Got type '{getFullyQualifiedName(count)}'.")
+				raise ex
+			elif count < 0:
+				ex = ValueError(f"Parameter '{name}' is negative.")
+				ex.add_note(f"Got value '{count}'.")
+				raise ex
 
-		self._rowStart = 0.0
+		if bodyWidth is None:
+			raise ValueError("Parameter 'bodyWidth' is None.")
+		elif not isinstance(bodyWidth, (float, int)) or isinstance(bodyWidth, bool):
+			ex = TypeError("Parameter 'bodyWidth' is not of type 'float' or 'int'.")
+			ex.add_note(f"Got type '{getFullyQualifiedName(bodyWidth)}'.")
+			raise ex
+		elif bodyWidth < 0:
+			ex = ValueError("Parameter 'bodyWidth' is negative.")
+			ex.add_note(f"Got value '{bodyWidth}'.")
+			raise ex
+
+		pitch =   self._PITCH
+		lead =    self._LEAD
+		rows =    max(west, east, 1)
+		columns = max(north, south)
+		top =     lead if north > 0 else 0.0
+		bottom =  lead if south > 0 else 0.0
+		header =  pitch if self._HEADER or north > 0 else 0.0
+		footer =  pitch if south > 0 else 0.0
+		width =   max(bodyWidth, (columns + 1) * pitch)
+		height =  header + (rows + 1) * pitch + footer
+		super().__init__(2 * lead + width, top + height + bottom, BoundingBox2D(lead, top, lead + width, top + height))
+
+		self._rowStart = top + header
 
 	@readonly
 	def Qualifier(self) -> str:
@@ -702,38 +806,9 @@ class BlockSymbol(Symbol):
 		"""
 		return self._QUALIFIER
 
-	def _Arrange(self, west: int, east: int, north: int, south: int, bodyWidth: float) -> None:
-		"""
-		Compute the block's box and body from the number of ports per side.
-
-		West and east ports are one :attr:`_PITCH` apart, starting one pitch below the body's top; north and south ports
-		divide the body's width evenly. A side with ports gets a lead of :attr:`_LEAD` between box and body. The body
-		reserves a row of one pitch for the qualifier (:attr:`_HEADER`), and a row for the labels of north and of south
-		ports.
-
-		:param west:      Number of ports on the west side.
-		:param east:      Number of ports on the east side.
-		:param north:     Number of ports on the north side.
-		:param south:     Number of ports on the south side.
-		:param bodyWidth: Smallest width of the body.
-		"""
-		pitch =          self._PITCH
-		rows =           max(west, east, 1)
-		columns =        max(north, south)
-		top =            self._LEAD if north > 0 else 0.0
-		bottom =         self._LEAD if south > 0 else 0.0
-		header =         pitch if self._HEADER or north > 0 else 0.0
-		footer =         pitch if south > 0 else 0.0
-		width =          max(bodyWidth, (columns + 1) * pitch)
-		height =         header + (rows + 1) * pitch + footer
-		self._width =    2 * self._LEAD + width
-		self._height =   top + height + bottom
-		self._body =     BoundingBox2D(self._LEAD, top, self._LEAD + width, top + height)
-		self._rowStart = top + header
-
 	def _Offset(self, side: PortSide, index: int, count: int) -> float:
 		"""
-		Return the offset of a port on a side of the block arranged by :meth:`_Arrange`.
+		Return the offset of a port on a side of the block, arranged by :meth:`__init__`.
 
 		:param side:  The side.
 		:param index: Index of the port among the side's ports.
