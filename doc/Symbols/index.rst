@@ -90,6 +90,37 @@ and a carry output are both of kind ``Carry``. A style names a carry port withou
 ``Status`` is the kind of a flag without a more specific kind, e.g. an ALU's zero flag.
 
 
+.. _SYMBOL/Layers:
+
+Model, layout and drawing
+*************************
+
+:class:`~pyEDAA.Symbol.Symbol` and :class:`~pyEDAA.Symbol.SymbolPort` are the model: what a symbol *is* (box, body,
+ports with direction, kind, inversion, number of bits and label), independent of a drawing style. The pyTooling ports
+are two views derived from each symbol port; the symbol doesn't store them:
+
+* :meth:`SymbolPort.LayoutPort <pyEDAA.Symbol.SymbolPort.LayoutPort>` returns a :class:`pyTooling.Graph.Layout.Port`
+  (side, fixed offset) for the graph layout (:ref:`LAYOUT`);
+* :meth:`Symbol.Draw <pyEDAA.Symbol.Symbol.Draw>` returns a :class:`~pyTooling.Cartesian2D.Groups.Group2D` with a
+  :class:`pyTooling.Cartesian2D.Shapes.Port` (ID, offset, outward direction) per symbol port, where connections attach.
+
+The style also builds the shapes from the model: the outline in the body, per port the lead, bubble, clock wedge, bus
+slash and the label texts. As the symbol keeps no shapes, one symbol, laid out once, is drawn in any style
+(:ref:`STYLE`).
+
+.. figure:: /_static/SymbolLayers.*
+   :alt: An OR gate and a D flip-flop in IEEE Std 91 style, and the same D flip-flop in IEC 60617-12 style, with
+         colour-coded layers: box, body and symbol ports of the model, layout ports, and the outline, decoration, text
+         and port shapes of the drawing.
+   :width: 100%
+
+   The layers of a symbol: dashed blue = :class:`~pyEDAA.Symbol.Symbol` box, green area =
+   :attr:`Symbol.Body <pyEDAA.Symbol.Symbol.Body>`, red dots = :class:`~pyEDAA.Symbol.SymbolPort`, orange squares =
+   :class:`pyTooling.Graph.Layout.Port`, black = outline shapes, orange lines = lead, bubble, wedge, slash, teal =
+   :class:`~pyTooling.Cartesian2D.Drawing.Text` shapes, purple arrows = :class:`pyTooling.Cartesian2D.Shapes.Port` of
+   the group. Drawn by :file:`tools/SymbolLayers.py`.
+
+
 .. _SYMBOL/Families:
 
 Families
