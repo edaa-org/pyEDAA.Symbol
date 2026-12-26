@@ -191,7 +191,7 @@ class Counters(SymbolTestcase):
 		self.assertTrue(counter.HasLoad)
 		self.assertTrue(counter.HasCarryOut)
 		self.assertEqual(8, counter["d"].Bits)
-		self.assertIs(PortKind.CarryOut, counter["co"].Kind)
+		self.assertIs(PortKind.Carry, counter["co"].Kind)
 		self.assertEqual("SR", counter["rst"].Label)
 
 	def test_ShiftRegister(self) -> None:

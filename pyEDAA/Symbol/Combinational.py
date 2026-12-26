@@ -801,7 +801,7 @@ class Encoder(BlockSymbol):
 		bits =   None if inputs == 2 else self.OutputBits
 		SymbolPort("y", PortDirection.Out, PortSide.East, offset, bits=bits, parent=self)
 		offset = self._Offset(PortSide.East, 1, 2)
-		SymbolPort("valid", PortDirection.Out, PortSide.East, offset, kind=PortKind.Status, label="V", parent=self)
+		SymbolPort("valid", PortDirection.Out, PortSide.East, offset, kind=PortKind.Valid, label="V", parent=self)
 
 	@readonly
 	def OutputBits(self) -> int:

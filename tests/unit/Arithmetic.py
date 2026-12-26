@@ -53,7 +53,7 @@ class Arithmetic(SymbolTestcase):
 		self.assertTrue(adder.HasCarryIn)
 		self.assertTrue(adder.HasCarryOut)
 		self.assertIs(PortSide.North, adder["ci"].Side)
-		self.assertIs(PortKind.CarryOut, adder["co"].Kind)
+		self.assertIs(PortKind.Carry, adder["co"].Kind)
 		self.assertEqual("+", adder.Qualifier)
 
 	def test_Subtractor(self) -> None:

@@ -196,8 +196,8 @@ class RAM(Memory):
 		return [
 			("addr", PortKind.Address,     self.AddressBits, "A"),
 			("d",    PortKind.Data,        self._dataBits,   "D"),
-			("we",   PortKind.WriteEnable, None,              "WE"),
-			("clk",  PortKind.Clock,       None,              "")
+			("we",   PortKind.WriteEnable, None,             "WE"),
+			("clk",  PortKind.Clock,       None,             "")
 		]
 
 
@@ -235,9 +235,9 @@ class DualPortRAM(Memory):
 		return [
 			("waddr", PortKind.Address,     self.AddressBits, "WA"),
 			("d",     PortKind.Data,        self._dataBits,   "D"),
-			("we",    PortKind.WriteEnable, None,              "WE"),
+			("we",    PortKind.WriteEnable, None,             "WE"),
 			("raddr", PortKind.Address,     self.AddressBits, "RA"),
-			("clk",   PortKind.Clock,       None,              "")
+			("clk",   PortKind.Clock,       None,             "")
 		]
 
 
@@ -271,7 +271,7 @@ class ROM(Memory):
 		"""
 		return [
 			("addr", PortKind.Address, self.AddressBits, "A"),
-			("clk",  PortKind.Clock,   None,              "")
+			("clk",  PortKind.Clock,   None,             "")
 		]
 
 
@@ -308,9 +308,9 @@ class FIFO(Memory):
 		"""
 		return [
 			("d",   PortKind.Data,        self._dataBits, "D"),
-			("wr",  PortKind.WriteEnable, None,            "WR"),
-			("rd",  PortKind.ReadEnable,  None,            "RD"),
-			("clk", PortKind.Clock,       None,            "")
+			("wr",  PortKind.WriteEnable, None,           "WR"),
+			("rd",  PortKind.ReadEnable,  None,           "RD"),
+			("clk", PortKind.Clock,       None,           "")
 		]
 
 	def _East(self) -> list[tuple[str, PortKind, Nullable[int], str]]:
@@ -320,9 +320,9 @@ class FIFO(Memory):
 		:returns: The ports from top to bottom.
 		"""
 		return [
-			("q",     PortKind.Data,   self._dataBits, "Q"),
-			("full",  PortKind.Status, None,            "FULL"),
-			("empty", PortKind.Status, None,            "EMPTY")
+			("q",     PortKind.Data,  self._dataBits, "Q"),
+			("full",  PortKind.Full,  None,           "FULL"),
+			("empty", PortKind.Empty, None,           "EMPTY")
 		]
 
 
@@ -388,7 +388,7 @@ class RegisterFile(Memory):
 		ports = [
 			("wa", PortKind.Address,     self.AddressBits, "WA"),
 			("wd", PortKind.Data,        self._dataBits,   "WD"),
-			("we", PortKind.WriteEnable, None,              "WE")
+			("we", PortKind.WriteEnable, None,             "WE")
 		]
 		for index in range(self._readPorts):
 			ports.append((f"ra{index}", PortKind.Address, self.AddressBits, f"RA{index}"))

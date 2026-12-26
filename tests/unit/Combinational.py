@@ -284,7 +284,7 @@ class Coders(SymbolTestcase):
 		self.assertEqual(5, encoder.InputCount)
 		self.assertEqual(3, encoder.OutputBits)
 		self.assertEqual(3, encoder["y"].Bits)
-		self.assertIs(PortKind.Status, encoder["valid"].Kind)
+		self.assertIs(PortKind.Valid, encoder["valid"].Kind)
 		self.assertIsNone(encoder["valid"].Bits)
 
 	def test_SingleBitPins(self) -> None:

@@ -177,11 +177,11 @@ class CarryOperator(Operator):
 		self._AddOperands(2, bits, bits, 1)
 		if carryIn:
 			offset = self._Offset(PortSide.North, 0, 1)
-			SymbolPort("ci", PortDirection.In, PortSide.North, offset, kind=PortKind.CarryIn, label="CI", parent=self)
+			SymbolPort("ci", PortDirection.In, PortSide.North, offset, kind=PortKind.Carry, parent=self)
 
 		if carryOut:
 			offset = self._Offset(PortSide.South, 0, 1)
-			SymbolPort("co", PortDirection.Out, PortSide.South, offset, kind=PortKind.CarryOut, label="CO", parent=self)
+			SymbolPort("co", PortDirection.Out, PortSide.South, offset, kind=PortKind.Carry, parent=self)
 
 	@readonly
 	def HasCarryIn(self) -> bool:
@@ -400,7 +400,7 @@ class ALU(Operator):
 		)
 		if carryIn:
 			offset = self._Offset(PortSide.North, 1, north)
-			SymbolPort("ci", PortDirection.In, PortSide.North, offset, kind=PortKind.CarryIn, label="CI", parent=self)
+			SymbolPort("ci", PortDirection.In, PortSide.North, offset, kind=PortKind.Carry, parent=self)
 
 		if zeroFlag:
 			offset = self._Offset(PortSide.East, 1, east)
@@ -408,7 +408,7 @@ class ALU(Operator):
 
 		if carryOut:
 			offset = self._Offset(PortSide.South, 0, 1)
-			SymbolPort("co", PortDirection.Out, PortSide.South, offset, kind=PortKind.CarryOut, label="CO", parent=self)
+			SymbolPort("co", PortDirection.Out, PortSide.South, offset, kind=PortKind.Carry, parent=self)
 
 	@readonly
 	def OperationBits(self) -> int:

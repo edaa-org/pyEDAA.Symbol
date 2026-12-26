@@ -70,7 +70,7 @@ class Memories(SymbolTestcase):
 		fifo = FIFO()
 
 		self.assertPortNames(fifo, "d wr rd clk q full empty")
-		self.assertIs(PortKind.Status, fifo["empty"].Kind)
+		self.assertIs(PortKind.Empty, fifo["empty"].Kind)
 		self.assertEqual("FIFO 16×8", fifo.Qualifier)
 
 	def test_RegisterFile(self) -> None:

@@ -701,7 +701,7 @@ class Counter(ClockedBlock, EdgeTriggeredMixin):
 		SymbolPort("q", PortDirection.Out, PortSide.East, offset, bits=bits, label="Q", parent=self)
 		if carryOut:
 			offset = self._Offset(PortSide.East, 1, east)
-			SymbolPort("co", PortDirection.Out, PortSide.East, offset, kind=PortKind.CarryOut, label="CO", parent=self)
+			SymbolPort("co", PortDirection.Out, PortSide.East, offset, kind=PortKind.Carry, parent=self)
 
 		self._AddReset(self._Offset(PortSide.South, 0, 1))
 

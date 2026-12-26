@@ -4,7 +4,8 @@ Arithmetic Symbols
 ##################
 
 Module :mod:`pyEDAA.Symbol.Arithmetic` holds the arithmetic symbols: operands ``a`` and ``b`` on the west side, the
-result ``y`` on the east side, carries on the north (in) and south (out) side.
+result ``y`` on the east side, carries on the north (in) and south (out) side. A carry port is of kind
+:attr:`PortKind.Carry <pyEDAA.Symbol.PortKind.Carry>`, its direction names it ``CI`` or ``CO``.
 
 :class:`~pyEDAA.Symbol.Arithmetic.Adder` and :class:`~pyEDAA.Symbol.Arithmetic.Subtractor`
   |rarr| optional carry input ``ci`` and carry output ``co``.
