@@ -15,11 +15,11 @@ A gate's class names its logic function: :class:`~pyEDAA.Symbol.Combinational.An
 :class:`~pyEDAA.Symbol.Combinational.NandGate`, :class:`~pyEDAA.Symbol.Combinational.OrGate`,
 :class:`~pyEDAA.Symbol.Combinational.NorGate`, :class:`~pyEDAA.Symbol.Combinational.XorGate`,
 :class:`~pyEDAA.Symbol.Combinational.XnorGate`, :class:`~pyEDAA.Symbol.Combinational.Buffer` and
-:class:`~pyEDAA.Symbol.Combinational.Inverter`. Its parameters are the number of inputs, the inverted inputs and the bit
-width of a bitwise gate. A :class:`~pyEDAA.Symbol.Combinational.TristateBuffer` has an output enable on its north side.
-A :class:`~pyEDAA.Symbol.Combinational.BidirectionalBuffer`, e.g. of an I/O pad, drives its bidirectional port ``io``
-(:attr:`PortDirection.InOut <pyEDAA.Symbol.PortDirection.InOut>`) from ``a`` while ``en`` is active, and returns its
-value on ``y``.
+:class:`~pyEDAA.Symbol.Combinational.Inverter`. Its parameters are the number of inputs, the inverted inputs and the
+number of bits of a bitwise gate. A :class:`~pyEDAA.Symbol.Combinational.TristateBuffer` has an output enable on its
+north side. A :class:`~pyEDAA.Symbol.Combinational.BidirectionalBuffer`, e.g. of an I/O pad, drives its
+bidirectional port ``io`` (:attr:`PortDirection.InOut <pyEDAA.Symbol.PortDirection.InOut>`) from ``a`` while ``en`` is
+active, and returns its value on ``y``.
 
 .. pytooling:canvas::
    :caption: Gates, a 4-bit inverter, a tristate buffer with active-low enable and a bidirectional buffer.
@@ -53,7 +53,7 @@ the data input ``a``, the select and the data outputs ``y0``, ``y1``, .... Both 
 .. code-block:: text
 
    Symbol
-   └── MultiplexerBase      data ports on the wide side, select sel, SelectWidth
+   └── MultiplexerBase      data ports on the wide side, select sel, SelectBits
        ├── Multiplexer      d0 .. dn-1 (west), y (east)
        └── Demultiplexer    a (west), y0 .. yn-1 (east)
 
@@ -65,7 +65,7 @@ the data input ``a``, the select and the data outputs ``y0``, ``y1``, .... Both 
    from pyEDAA.Symbol.Style         import IEEE91Style, IEC60617Style
 
    canvas =  Canvas2D(YAxisDirection.Down)
-   symbols = (Multiplexer(4, width=8), Demultiplexer(3))
+   symbols = (Multiplexer(4, bits=8), Demultiplexer(3))
    for y, style in ((0, IEEE91Style()), (110, IEC60617Style())):
      x = 0.0
      for symbol in symbols:

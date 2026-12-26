@@ -52,7 +52,7 @@ if __name__ == "__main__":  # pragma: no cover
 class Layout(SymbolTestcase):
 	def _Graph(self) -> tuple[Graph, Vertex, Vertex, Vertex]:
 		graph = Graph()
-		mux =   Vertex(vertexID="u_mux", value=Multiplexer(2, width=8), graph=graph)
+		mux =   Vertex(vertexID="u_mux", value=Multiplexer(2, bits=8), graph=graph)
 		reg =   Vertex(vertexID="u_reg", value=Register(8), graph=graph)
 		other = Vertex(vertexID="other", graph=graph)
 		mux.EdgeToVertex(reg, keyValuePairs={"sourcePort": "y", "destinationPort": "d"})

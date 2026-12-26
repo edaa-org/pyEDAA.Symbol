@@ -89,7 +89,7 @@ class Style(metaclass=ExtendedType, slots=True):
 	_textFill:      _Fill            #: Glyphs of the texts.
 	_labelFont:     Font             #: Font of the port labels and the instance name.
 	_qualifierFont: Font             #: Font of qualifying symbols and operators.
-	_widthFont:     Font             #: Font of the bit widths at bus slashes.
+	_bitsFont:      Font             #: Font of the numbers of bits at bus slashes.
 
 	def __init__(
 		self,
@@ -99,7 +99,7 @@ class Style(metaclass=ExtendedType, slots=True):
 		textFill:      Fill = Fill(RGBAColor(32, 33, 36)),
 		labelFont:     Font = Font("sans-serif", 8),
 		qualifierFont: Font = Font("sans-serif", 11, bold=True),
-		widthFont:     Font = Font("sans-serif", 6.5)
+		bitsFont:      Font = Font("sans-serif", 6.5)
 	) -> None:
 		"""
 		Initializes a drawing style.
@@ -109,7 +109,7 @@ class Style(metaclass=ExtendedType, slots=True):
 		:param textFill:      Optional, glyphs of the texts. Default: dark grey.
 		:param labelFont:     Optional, font of the port labels and the instance name. Default: 8 points sans-serif.
 		:param qualifierFont: Optional, font of qualifying symbols and operators. Default: 11 points bold sans-serif.
-		:param widthFont:     Optional, font of the bit widths at bus slashes. Default: 6.5 points sans-serif.
+		:param bitsFont:      Optional, font of the numbers of bits at bus slashes. Default: 6.5 points sans-serif.
 		:raises ValueError:   If parameter 'stroke' is None.
 		:raises TypeError:    If parameter 'stroke' is not of type :class:`~pyTooling.Cartesian2D.Drawing.Stroke`.
 		:raises TypeError:    If parameter 'fill' is not of type :class:`~pyTooling.Cartesian2D.Drawing.Fill`.
@@ -119,8 +119,8 @@ class Style(metaclass=ExtendedType, slots=True):
 		:raises TypeError:    If parameter 'labelFont' is not of type :class:`~pyTooling.Cartesian2D.Drawing.Font`.
 		:raises ValueError:   If parameter 'qualifierFont' is None.
 		:raises TypeError:    If parameter 'qualifierFont' is not of type :class:`~pyTooling.Cartesian2D.Drawing.Font`.
-		:raises ValueError:   If parameter 'widthFont' is None.
-		:raises TypeError:    If parameter 'widthFont' is not of type :class:`~pyTooling.Cartesian2D.Drawing.Font`.
+		:raises ValueError:   If parameter 'bitsFont' is None.
+		:raises TypeError:    If parameter 'bitsFont' is not of type :class:`~pyTooling.Cartesian2D.Drawing.Font`.
 		"""
 		if stroke is None:
 			raise ValueError("Parameter 'stroke' is None.")
@@ -144,7 +144,7 @@ class Style(metaclass=ExtendedType, slots=True):
 		for name, font in (
 			("labelFont",     labelFont),
 			("qualifierFont", qualifierFont),
-			("widthFont",     widthFont)
+			("bitsFont",      bitsFont)
 		):
 			if font is None:
 				raise ValueError(f"Parameter '{name}' is None.")
@@ -158,7 +158,7 @@ class Style(metaclass=ExtendedType, slots=True):
 		self._textFill =      textFill
 		self._labelFont =     labelFont
 		self._qualifierFont = qualifierFont
-		self._widthFont =     widthFont
+		self._bitsFont =      bitsFont
 
 	@readonly
 	def Stroke(self) -> _Stroke:
@@ -391,10 +391,10 @@ class Style(metaclass=ExtendedType, slots=True):
 
 	def _DrawPort(self, symbol: Symbol, port: SymbolPort) -> list[Element2D[float]]:
 		"""
-		Return the decorations of a port: lead, bubble, clock wedge, bus slash with its width, and label.
+		Return the decorations of a port: lead, bubble, clock wedge, bus slash with its number of bits, and label.
 
-		A bus' width is written at the first bus port of each side and at every port, whose width differs from the
-		symbol's first output.
+		A bus' number of bits is written at the first bus port of each side and at every port, whose number of bits
+		differs from the symbol's first output.
 
 		:param symbol: The symbol.
 		:param port:   The symbol's port.
@@ -418,7 +418,7 @@ class Style(metaclass=ExtendedType, slots=True):
 			center = Point2D(px + ix * (lead + symbol._BUBBLE), py + iy * (lead + symbol._BUBBLE))
 			shapes.append(Circle(center, symbol._BUBBLE, stroke=self._stroke, fill=self._fill))
 
-		if port._width is not None:
+		if port._bits is not None:
 			distance = min(4.0, max(lead, 2.0) / 2)
 			sx =       px + ix * distance
 			sy =       py + iy * distance
@@ -428,12 +428,12 @@ class Style(metaclass=ExtendedType, slots=True):
 				Point2D(sx + slash, sy - slash),
 				stroke=self._stroke
 			))
-			if self._ShowWidth(symbol, port):
+			if self._ShowBits(symbol, port):
 				horizontal = port._side is PortSide.West or port._side is PortSide.East
 				shapes.append(Text(
 					Point2D(sx, sy - 4.0) if horizontal else Point2D(sx + 4.0, sy),
-					str(port._width),
-					font=self._widthFont,
+					str(port._bits),
+					font=self._bitsFont,
 					alignment=TextAlignment.Center if horizontal else TextAlignment.Left,
 					anchor=VerticalAnchor.Bottom if horizontal else VerticalAnchor.Middle,
 					fill=self._textFill
@@ -473,28 +473,28 @@ class Style(metaclass=ExtendedType, slots=True):
 		return shapes
 
 	@staticmethod
-	def _ShowWidth(symbol: Symbol, port: SymbolPort) -> bool:
+	def _ShowBits(symbol: Symbol, port: SymbolPort) -> bool:
 		"""
-		Return, if a bus port's width is written.
+		Return, if a bus port's number of bits is written.
 
-		The width is written once per width and side: at the symbol's first output, and at the first port of each side,
-		whose width differs from the first output's.
+		The number of bits is written once per number and side: at the symbol's first output, and at the first port of
+		each side, whose number of bits differs from the first output's.
 
 		:param symbol: The symbol.
 		:param port:   A bus port.
-		:returns:      ``True``, if the port is the first output or the first port of its side and width, whose width
-		               differs from the first output's.
+		:returns:      ``True``, if the port is the first output or the first port of its side and number of bits, whose
+		               number of bits differs from the first output's.
 		"""
 		outputs = symbol._outputPorts
 		if len(outputs) > 0:
 			main = outputs[0]
 			if port is main:
 				return True
-			elif port._width == main._width:
+			elif port._bits == main._bits:
 				return False
 
 		for other in symbol._ports.values():
-			if other._side is port._side and other._width == port._width:
+			if other._side is port._side and other._bits == port._bits:
 				return other is port
 
 		return False  # pragma: no cover

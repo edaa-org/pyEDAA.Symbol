@@ -55,27 +55,27 @@ class Gates(SymbolTestcase):
 		self.assertFalse(gate.IsOutputInverted)
 		self.assertEqual(3, gate.InputCount)
 		self.assertSetEqual({1}, set(gate.InvertedInputs))
-		self.assertEqual(4, gate.BitWidth)
+		self.assertEqual(4, gate.Bits)
 		self.assertTrue(gate["i1"].Inverted)
 		self.assertFalse(gate["i0"].Inverted)
-		self.assertEqual(4, gate["y"].Width)
+		self.assertEqual(4, gate["y"].Bits)
 
 	def test_SingleBit(self) -> None:
 		gate = AndGate()
 
-		self.assertIsNone(gate.BitWidth)
+		self.assertIsNone(gate.Bits)
 		for port in gate:
 			with self.subTest(port=port.Name):
-				self.assertIsNone(port.Width)
+				self.assertIsNone(port.Bits)
 				self.assertFalse(port.IsBus)
 
 	def test_OneBitBus(self) -> None:
 		gate = AndGate(2, 1)
 
-		self.assertEqual(1, gate.BitWidth)
+		self.assertEqual(1, gate.Bits)
 		for port in gate:
 			with self.subTest(port=port.Name):
-				self.assertEqual(1, port.Width)
+				self.assertEqual(1, port.Bits)
 				self.assertTrue(port.IsBus)
 
 	def test_InvertedOutputs(self) -> None:
@@ -104,12 +104,12 @@ class Gates(SymbolTestcase):
 				self.assertFalse(gate["y"].Inverted)
 
 	def test_Buffer(self) -> None:
-		buffer = Buffer(width=8)
+		buffer = Buffer(bits=8)
 
 		self.assertPortNames(buffer, "a y")
 		self.assertIs(LogicFunction.Buffer, buffer.Function)
 		self.assertFalse(buffer["y"].Inverted)
-		self.assertEqual(8, buffer["a"].Width)
+		self.assertEqual(8, buffer["a"].Bits)
 
 	def test_Inverter(self) -> None:
 		inverter = Inverter()
@@ -119,14 +119,14 @@ class Gates(SymbolTestcase):
 		self.assertTrue(inverter["y"].Inverted)
 
 	def test_TristateBuffer(self) -> None:
-		buffer = TristateBuffer(width=4, activeLow=True)
+		buffer = TristateBuffer(bits=4, activeLow=True)
 
 		self.assertPortNames(buffer, "a en y")
 		self.assertIs(PortSide.North, buffer["en"].Side)
 		self.assertIs(PortKind.Enable, buffer["en"].Kind)
 		self.assertTrue(buffer["en"].Inverted)
 		self.assertTrue(buffer.ActiveLow)
-		self.assertEqual(4, buffer.BitWidth)
+		self.assertEqual(4, buffer.Bits)
 
 	def test_BidirectionalBuffer(self) -> None:
 		buffer = BidirectionalBuffer(8, activeLow=True)
@@ -138,16 +138,16 @@ class Gates(SymbolTestcase):
 		self.assertTupleEqual(("a", "en"), tuple(port.Name for port in buffer.InputPorts))
 		self.assertTupleEqual(("y", ), tuple(port.Name for port in buffer.OutputPorts))
 		self.assertEqual((2, 1, 1), (buffer.InputCount, buffer.OutputCount, buffer.InOutCount))
-		self.assertEqual(8, buffer.BitWidth)
-		self.assertEqual(8, buffer["io"].Width)
-		self.assertIsNone(buffer["en"].Width)
+		self.assertEqual(8, buffer.Bits)
+		self.assertEqual(8, buffer["io"].Bits)
+		self.assertIsNone(buffer["en"].Bits)
 		self.assertTrue(buffer["en"].Inverted)
 		self.assertTrue(buffer.ActiveLow)
 
 	def test_BidirectionalBuffer_ParameterChecks(self) -> None:
 		for arguments, keywords, exception, message in (
-			((True, ), {},                   TypeError,  "Parameter 'width' is not of type 'int'."),
-			((0, ),    {},                   ValueError, "Parameter 'width' isn't positive."),
+			((True, ), {},                   TypeError,  "Parameter 'bits' is not of type 'int'."),
+			((0, ),    {},                   ValueError, "Parameter 'bits' isn't positive."),
 			((),       {"activeLow": 1},     TypeError,  "Parameter 'activeLow' is not of type 'bool'."),
 		):
 			with self.subTest(message=message):
@@ -170,8 +170,8 @@ class Gates(SymbolTestcase):
 			                                                    "type 'int'."),
 			((2, ),    {"invertedInputs": [2]},     ValueError, "Parameter 'invertedInputs' contains an index out of "
 			                                                    "range 0..1."),
-			((2, ),    {"width": True},             TypeError,  "Parameter 'width' is not of type 'int'."),
-			((2, ),    {"width": 0},                ValueError, "Parameter 'width' isn't positive."),
+			((2, ),    {"bits": True},              TypeError,  "Parameter 'bits' is not of type 'int'."),
+			((2, ),    {"bits": 0},                 ValueError, "Parameter 'bits' isn't positive."),
 		):
 			with self.subTest(message=message):
 				with self.assertRaises(exception) as context:
@@ -182,26 +182,26 @@ class Gates(SymbolTestcase):
 
 class Multiplexers(SymbolTestcase):
 	def test_Multiplexer(self) -> None:
-		mux = Multiplexer(4, width=8)
+		mux = Multiplexer(4, bits=8)
 
 		self.assertPortNames(mux, "d0 d1 d2 d3 sel y")
 		self.assertEqual(4, mux.DataCount)
-		self.assertEqual(8, mux.BitWidth)
-		self.assertEqual(2, mux.SelectWidth)
+		self.assertEqual(8, mux.Bits)
+		self.assertEqual(2, mux.SelectBits)
 		self.assertIs(PortSide.South, mux["sel"].Side)
 		self.assertIs(PortKind.Select, mux["sel"].Kind)
-		self.assertEqual(2, mux["sel"].Width)
+		self.assertEqual(2, mux["sel"].Bits)
 		self.assertEqual("3", mux["d3"].Label)
 
 	def test_Multiplexer_SingleBitSelect(self) -> None:
 		mux = Multiplexer()
 
-		self.assertEqual(1, mux.SelectWidth)
-		self.assertIsNone(mux["sel"].Width)
-		self.assertIsNone(mux["y"].Width)
+		self.assertEqual(1, mux.SelectBits)
+		self.assertIsNone(mux["sel"].Bits)
+		self.assertIsNone(mux["y"].Bits)
 
-	def test_SelectWidth(self) -> None:
-		for inputs, width in (
+	def test_SelectBits(self) -> None:
+		for inputs, bits in (
 			(2, 1),
 			(3, 2),
 			(4, 2),
@@ -209,7 +209,7 @@ class Multiplexers(SymbolTestcase):
 			(16, 4)
 		):
 			with self.subTest(inputs=inputs):
-				self.assertEqual(width, Multiplexer(inputs).SelectWidth)
+				self.assertEqual(bits, Multiplexer(inputs).SelectBits)
 
 	def test_Demultiplexer(self) -> None:
 		demux = Demultiplexer(3)
@@ -217,7 +217,7 @@ class Multiplexers(SymbolTestcase):
 		self.assertPortNames(demux, "a y0 y1 y2 sel")
 		self.assertIs(PortSide.West, demux["a"].Side)
 		self.assertIs(PortSide.East, demux["y2"].Side)
-		self.assertEqual(2, demux.SelectWidth)
+		self.assertEqual(2, demux.SelectBits)
 		self.assertEqual(3, demux.DataCount)
 		self.assertEqual(2, demux.InputCount)
 		self.assertEqual(3, demux.OutputCount)
@@ -251,12 +251,12 @@ class Multiplexers(SymbolTestcase):
 
 					self.assertEqual(message, str(context.exception))
 
-			for width, exception, message in (
-				(True, TypeError,  "Parameter 'width' is not of type 'int'."),
-				(0,    ValueError, "Parameter 'width' isn't positive.")
+			for bits, exception, message in (
+				(True, TypeError,  "Parameter 'bits' is not of type 'int'."),
+				(0,    ValueError, "Parameter 'bits' isn't positive.")
 			):
 				with self.subTest(cls=cls.__name__, message=message):
 					with self.assertRaises(exception) as context:
-						cls(2, width)
+						cls(2, bits)
 
 					self.assertEqual(message, str(context.exception))

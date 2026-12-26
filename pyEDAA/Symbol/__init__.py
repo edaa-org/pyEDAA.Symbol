@@ -31,9 +31,9 @@
 """
 Parameterized schematic symbols for digital circuit diagrams.
 
-A :class:`Symbol` computes its size and its ports from its parameters, like the number of inputs or the bit width. A
-layout sees it as a box with ports at fixed positions on the box' sides (:mod:`pyEDAA.Symbol.Layout`); a drawing style
-(:mod:`pyEDAA.Symbol.Style`) draws its shape into the box.
+A :class:`Symbol` computes its size and its ports from its parameters, like the number of inputs or the number of
+bits. A layout sees it as a box with ports at fixed positions on the box' sides (:mod:`pyEDAA.Symbol.Layout`); a drawing
+style (:mod:`pyEDAA.Symbol.Style`) draws its shape into the box.
 """
 from __future__                   import annotations
 
@@ -115,7 +115,7 @@ class PortKind(Enum):
 @export
 class SymbolPort(metaclass=ExtendedType, slots=True):
 	"""
-	A port of a symbol: a point on a side of the symbol's box, with a direction, a kind, a width and decorations.
+	A port of a symbol: a point on a side of the symbol's box, with a direction, a kind, a number of bits and decorations.
 
 	The port's position is given by the side and the offset from the side's first corner: the upper corner of the west
 	and east side, the left corner of the north and south side, like a :class:`pyTooling.Graph.Layout.Port` at a fixed
@@ -129,7 +129,7 @@ class SymbolPort(metaclass=ExtendedType, slots=True):
 	_offset:    float             #: Distance from the side's first corner.
 	_kind:      PortKind          #: Role of the port.
 	_inverted:  bool              #: If ``True``, the port is active low or inverted (a bubble).
-	_width:     Nullable[int]     #: Number of bits of a bus, or ``None`` for a single-bit pin.
+	_bits:      Nullable[int]     #: Number of bits of a bus, or ``None`` for a single-bit pin.
 	_label:     Nullable[str]     #: Text written inside the symbol next to the port, or ``None``.
 
 	def __init__(
@@ -141,7 +141,7 @@ class SymbolPort(metaclass=ExtendedType, slots=True):
 		*,
 		kind:      PortKind = PortKind.Data,
 		inverted:  bool = False,
-		width:     Nullable[int] = None,
+		bits:      Nullable[int] = None,
 		label:     Nullable[str] = None,
 		parent:    Nullable[Symbol] = None
 	) -> None:
@@ -154,7 +154,7 @@ class SymbolPort(metaclass=ExtendedType, slots=True):
 		:param offset:      Distance from the side's first corner.
 		:param kind:        Optional, role of the port. Default: :attr:`PortKind.Data`.
 		:param inverted:    Optional, if ``True``, the port is active low or inverted. Default: ``False``.
-		:param width:       Optional, number of bits of a bus (``1`` .. ``N``), or ``None`` for a single-bit pin. Default:
+		:param bits:        Optional, number of bits of a bus (``1`` .. ``N``), or ``None`` for a single-bit pin. Default:
 		                    ``None``.
 		:param label:       Optional, text written inside the symbol next to the port. Default: ``None``, no label.
 		:param parent:      Optional, the symbol the port is added to. Default: ``None``.
@@ -171,8 +171,8 @@ class SymbolPort(metaclass=ExtendedType, slots=True):
 		:raises ValueError: If parameter 'kind' is None.
 		:raises TypeError:  If parameter 'kind' is not of type :class:`PortKind`.
 		:raises TypeError:  If parameter 'inverted' is not of type :class:`bool`.
-		:raises TypeError:  If parameter 'width' is not of type :class:`int`.
-		:raises ValueError: If parameter 'width' isn't positive.
+		:raises TypeError:  If parameter 'bits' is not of type :class:`int`.
+		:raises ValueError: If parameter 'bits' isn't positive.
 		:raises TypeError:  If parameter 'label' is not of type :class:`str`.
 		:raises TypeError:  If parameter 'parent' is not of type :class:`Symbol`.
 		:raises ValueError: If parameter 'parent' has a port of the same name already.
@@ -223,14 +223,14 @@ class SymbolPort(metaclass=ExtendedType, slots=True):
 			ex.add_note(f"Got type '{getFullyQualifiedName(inverted)}'.")
 			raise ex
 
-		if width is not None:
-			if not isinstance(width, int) or isinstance(width, bool):
-				ex = TypeError("Parameter 'width' is not of type 'int'.")
-				ex.add_note(f"Got type '{getFullyQualifiedName(width)}'.")
+		if bits is not None:
+			if not isinstance(bits, int) or isinstance(bits, bool):
+				ex = TypeError("Parameter 'bits' is not of type 'int'.")
+				ex.add_note(f"Got type '{getFullyQualifiedName(bits)}'.")
 				raise ex
-			elif width < 1:
-				ex = ValueError("Parameter 'width' isn't positive.")
-				ex.add_note(f"Got value '{width}'.")
+			elif bits < 1:
+				ex = ValueError("Parameter 'bits' isn't positive.")
+				ex.add_note(f"Got value '{bits}'.")
 				raise ex
 
 		if label is not None and not isinstance(label, str):
@@ -245,7 +245,7 @@ class SymbolPort(metaclass=ExtendedType, slots=True):
 		self._offset =    float(offset)
 		self._kind =      kind
 		self._inverted =  inverted
-		self._width =     width
+		self._bits =      bits
 		self._label =     label
 
 		if parent is not None:
@@ -325,22 +325,22 @@ class SymbolPort(metaclass=ExtendedType, slots=True):
 		return self._inverted
 
 	@readonly
-	def Width(self) -> Nullable[int]:
+	def Bits(self) -> Nullable[int]:
 		"""
-		Read-only property to access the number of bits (:attr:`_width`).
+		Read-only property to access the number of bits (:attr:`_bits`).
 
 		:returns: The number of bits of a bus, or ``None`` for a single-bit pin.
 		"""
-		return self._width
+		return self._bits
 
 	@readonly
 	def IsBus(self) -> bool:
 		"""
 		Read-only property to return, if the port is a bus.
 
-		:returns: ``True``, if the port has a number of bits (:attr:`_width`), even ``1``; ``False`` for a single-bit pin.
+		:returns: ``True``, if the port has a number of bits (:attr:`_bits`), even ``1``; ``False`` for a single-bit pin.
 		"""
-		return self._width is not None
+		return self._bits is not None
 
 	@readonly
 	def Label(self) -> Nullable[str]:
@@ -406,7 +406,7 @@ class SymbolPort(metaclass=ExtendedType, slots=True):
 
 		:returns: Name, bit range of a bus, direction, side and offset.
 		"""
-		bus = "" if self._width is None else f"[{self._width - 1}:0]"
+		bus = "" if self._bits is None else f"[{self._bits - 1}:0]"
 		return f"<SymbolPort {self._name}{bus} {self._direction.name} {self._side.name}@{self._offset:g}>"
 
 

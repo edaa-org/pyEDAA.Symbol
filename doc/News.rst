@@ -17,6 +17,8 @@ Version 0.x (2026)
      10.9 are required.
    * Schematic symbols (:ref:`SYMBOL`): a :class:`~pyEDAA.Symbol.Symbol` computes its box, its body and its ports
      (:class:`~pyEDAA.Symbol.SymbolPort`) from its parameters. Box and ports don't depend on the drawing style.
+   * Buses and single-bit pins: parameter ``bits`` and property :attr:`~pyEDAA.Symbol.SymbolPort.Bits` of ports and
+     symbols give the number of bits (``None`` = single-bit pin); ``Width`` and ``Height`` are the box' size.
    * Port kinds (:class:`~pyEDAA.Symbol.PortKind`): one flat enumeration of signal kinds, flags and interfaces
      (``Stream``, ``ConfigurationBus``, ``MemoryBus``); the direction is a separate attribute, a ``Carry`` port is
      labelled ``CI`` or ``CO`` by its direction.

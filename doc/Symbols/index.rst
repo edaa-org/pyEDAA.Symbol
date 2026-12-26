@@ -4,8 +4,8 @@ Symbols
 #######
 
 A :class:`~pyEDAA.Symbol.Symbol` is a schematic symbol computed from its parameters: an AND gate from its number of
-inputs, a multiplexer from its number of data inputs and its bit width, a flip-flop from its clock edge, enable, reset
-and preset. It has:
+inputs, a multiplexer from its number of data inputs and its number of bits, a flip-flop from its clock edge, enable,
+reset and preset. It has:
 
 * a **box** (:attr:`~pyEDAA.Symbol.Symbol.Width`, :attr:`~pyEDAA.Symbol.Symbol.Height`): what a layout places;
 * **ports** on the box' sides (:attr:`~pyEDAA.Symbol.Symbol.Ports`): what connections attach to;
@@ -48,8 +48,8 @@ reset, and its decorations are drawn by the style:
 
 * an inverted port has a bubble;
 * a clock input has a dynamic input indicator (a wedge), and a bubble, if it is triggered by the falling edge;
-* a bus (a port with a width, ``1`` .. ``N`` bits) has a slash with its width, written once per width; a single-bit pin
-  (width ``None``, the default) has none;
+* a bus (a port with a number of bits, :attr:`~pyEDAA.Symbol.SymbolPort.Bits`, ``1`` .. ``N``) has a slash with its
+  number of bits, written once per number; a single-bit pin (``bits=None``, the default) has none;
 * a label is written inside the body next to the port.
 
 .. code-block:: Python

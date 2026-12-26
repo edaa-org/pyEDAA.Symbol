@@ -47,7 +47,7 @@ if __name__ == "__main__":  # pragma: no cover
 
 class Ports(Testcase):
 	def test_SymbolPort(self) -> None:
-		port = SymbolPort("d", PortDirection.In, PortSide.West, 12, kind=PortKind.Data, width=8, label="D")
+		port = SymbolPort("d", PortDirection.In, PortSide.West, 12, kind=PortKind.Data, bits=8, label="D")
 
 		self.assertEqual("d", port.Name)
 		self.assertIs(PortDirection.In, port.Direction)
@@ -55,7 +55,7 @@ class Ports(Testcase):
 		self.assertEqual(12.0, port.Offset)
 		self.assertIs(PortKind.Data, port.Kind)
 		self.assertFalse(port.Inverted)
-		self.assertEqual(8, port.Width)
+		self.assertEqual(8, port.Bits)
 		self.assertEqual("D", port.Label)
 		self.assertIsNone(port.Parent)
 		self.assertEqual("<SymbolPort d[7:0] In West@12>", repr(port))
@@ -68,15 +68,15 @@ class Ports(Testcase):
 					self.assertIs(kind, port.Kind)
 					self.assertIs(direction, port.Direction)
 
-	def test_Width(self) -> None:
-		for width, isBus, text in (
+	def test_Bits(self) -> None:
+		for bits, isBus, text in (
 			(None, False, "<SymbolPort d In West@0>"),
 			(1,    True,  "<SymbolPort d[0:0] In West@0>"),
 			(8,    True,  "<SymbolPort d[7:0] In West@0>")
 		):
-			with self.subTest(width=width):
-				port = SymbolPort("d", PortDirection.In, PortSide.West, 0, width=width)
-				self.assertEqual(width, port.Width)
+			with self.subTest(bits=bits):
+				port = SymbolPort("d", PortDirection.In, PortSide.West, 0, bits=bits)
+				self.assertEqual(bits, port.Bits)
 				self.assertEqual(isBus, port.IsBus)
 				self.assertEqual(text, repr(port))
 
@@ -134,8 +134,8 @@ class Ports(Testcase):
 			({"kind": None},              ValueError, "Parameter 'kind' is None."),
 			({"kind": 1},                 TypeError,  "Parameter 'kind' is not of type 'PortKind'."),
 			({"inverted": 1},             TypeError,  "Parameter 'inverted' is not of type 'bool'."),
-			({"width": 1.0},              TypeError,  "Parameter 'width' is not of type 'int'."),
-			({"width": 0},                ValueError, "Parameter 'width' isn't positive."),
+			({"bits": 1.0},               TypeError,  "Parameter 'bits' is not of type 'int'."),
+			({"bits": 0},                 ValueError, "Parameter 'bits' isn't positive."),
 			({"label": 1},                TypeError,  "Parameter 'label' is not of type 'str'."),
 			({"parent": 1},               TypeError,  "Parameter 'parent' is not of type 'Symbol'."),
 			({"parent": AndGate()},       ValueError, "Parameter 'parent' has a port of the same name already."),

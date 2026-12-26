@@ -70,7 +70,7 @@ class FlipFlops(SymbolTestcase):
 		)
 
 		self.assertPortNames(flipflop, "d en clk q qn set rst")
-		self.assertEqual(4, flipflop.BitWidth)
+		self.assertEqual(4, flipflop.Bits)
 		self.assertIs(ClockEdge.Falling, flipflop.ClockEdge)
 		self.assertTrue(flipflop.HasEnable)
 		self.assertTrue(flipflop.HasInvertedOutput)
@@ -93,7 +93,7 @@ class FlipFlops(SymbolTestcase):
 		register = Register(enable=True)
 
 		self.assertPortNames(register, "d en clk q")
-		self.assertEqual(8, register.BitWidth)
+		self.assertEqual(8, register.Bits)
 		self.assertIsInstance(register, DFlipFlop)
 
 	def test_Latch(self) -> None:
@@ -117,7 +117,7 @@ class FlipFlops(SymbolTestcase):
 		)
 
 		self.assertPortNames(latch, "d g q qn set rst")
-		self.assertEqual(4, latch.BitWidth)
+		self.assertEqual(4, latch.Bits)
 		self.assertFalse(latch.GateActiveLow)
 		self.assertFalse(latch["g"].Inverted)
 		self.assertTrue(latch.HasInvertedOutput)

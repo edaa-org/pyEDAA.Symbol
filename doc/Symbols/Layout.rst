@@ -34,7 +34,7 @@ it.
    from pyEDAA.Symbol.Style            import IEEE91Style
 
    graph = Graph()
-   mux =   Vertex(vertexID="u_mux", value=Multiplexer(2, width=8), graph=graph)
+   mux =   Vertex(vertexID="u_mux", value=Multiplexer(2, bits=8), graph=graph)
    acc =   Vertex(vertexID="u_acc", value=Register(8, enable=True, reset=ResetKind.Asynchronous), graph=graph)
    en =    Vertex(vertexID="u_en", value=AndGate(), graph=graph)
    mux.EdgeToVertex(acc, keyValuePairs={"sourcePort": "y", "destinationPort": "d"})
