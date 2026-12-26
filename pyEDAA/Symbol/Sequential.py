@@ -656,7 +656,6 @@ class Counter(ClockedBlock, EdgeTriggeredMixin):
 		:raises TypeError:  If parameter 'reset' is not of type :class:`ResetKind`.
 		:raises TypeError:  If parameter 'activeLow' is not of type :class:`bool`.
 		"""
-		super().__init__(bits, reset, activeLow)
 		EdgeTriggeredMixin.__init__(self, clockEdge, enable)
 
 		if direction is None:
@@ -675,10 +674,6 @@ class Counter(ClockedBlock, EdgeTriggeredMixin):
 				ex.add_note(f"Got type '{getFullyQualifiedName(flag)}'.")
 				raise ex
 
-		self._direction = direction
-		self._load =      load
-		self._carryOut =  carryOut
-
 		west = []
 		if load:
 			west.extend((("load", PortKind.Load, None, "LD"), ("d", PortKind.Data, bits, "D")))
@@ -691,10 +686,15 @@ class Counter(ClockedBlock, EdgeTriggeredMixin):
 
 		count = len(west) + 1
 		east =  2 if carryOut else 1
-		self._Arrange(count, east, 0, 1 if reset is not None else 0, 48.0)
-		for index, (name, kind, bits, label) in enumerate(west):
+		super().__init__(bits, reset, activeLow, count, east, 0, 48.0)
+
+		self._direction = direction
+		self._load =      load
+		self._carryOut =  carryOut
+
+		for index, (name, kind, portBits, label) in enumerate(west):
 			offset = self._Offset(PortSide.West, index, count)
-			SymbolPort(name, PortDirection.In, PortSide.West, offset, kind=kind, bits=bits, label=label, parent=self)
+			SymbolPort(name, PortDirection.In, PortSide.West, offset, kind=kind, bits=portBits, label=label, parent=self)
 
 		self._AddClock(self._Offset(PortSide.West, count - 1, count))
 		offset = self._Offset(PortSide.East, 0, east)
@@ -790,7 +790,6 @@ class ShiftRegister(ClockedBlock, EdgeTriggeredMixin):
 		:raises TypeError:     If parameter 'reset' is not of type :class:`ResetKind`.
 		:raises TypeError:     If parameter 'activeLow' is not of type :class:`bool`.
 		"""
-		super().__init__(bits, reset, activeLow)
 		EdgeTriggeredMixin.__init__(self, clockEdge, enable)
 
 		if direction is None:
@@ -815,11 +814,6 @@ class ShiftRegister(ClockedBlock, EdgeTriggeredMixin):
 			ex.add_note("A shift register needs an input.")
 			raise ex
 
-		self._direction =      direction
-		self._serialInput =    serialInput
-		self._parallelLoad =   parallelLoad
-		self._parallelOutput = parallelOutput
-
 		west = []
 		if serialInput:
 			west.append(("si", PortKind.Data, None, "SI"))
@@ -832,10 +826,16 @@ class ShiftRegister(ClockedBlock, EdgeTriggeredMixin):
 
 		count = len(west) + 1
 		east =  2 if parallelOutput else 1
-		self._Arrange(count, east, 0, 1 if reset is not None else 0, 48.0)
-		for index, (name, kind, bits, label) in enumerate(west):
+		super().__init__(bits, reset, activeLow, count, east, 0, 48.0)
+
+		self._direction =      direction
+		self._serialInput =    serialInput
+		self._parallelLoad =   parallelLoad
+		self._parallelOutput = parallelOutput
+
+		for index, (name, kind, portBits, label) in enumerate(west):
 			offset = self._Offset(PortSide.West, index, count)
-			SymbolPort(name, PortDirection.In, PortSide.West, offset, kind=kind, bits=bits, label=label, parent=self)
+			SymbolPort(name, PortDirection.In, PortSide.West, offset, kind=kind, bits=portBits, label=label, parent=self)
 
 		self._AddClock(self._Offset(PortSide.West, count - 1, count))
 		if parallelOutput:

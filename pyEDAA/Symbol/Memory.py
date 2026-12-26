@@ -56,14 +56,16 @@ class Memory(BlockSymbol):
 	A derived class lists its ports per side in :meth:`_West` and :meth:`_East`: name, kind, bits and label.
 	"""
 
-	_depth:     int  #: Number of words.
 	_HEADER: ClassVar[bool] = True  #: The qualifier and the organization are written in a row at the top.
 
+	_depth:    int  #: Number of words.
 	_dataBits: int  #: Number of bits of a word.
 
 	def __init__(self, depth: int, dataBits: int) -> None:
 		"""
-		Initializes a memory.
+		Initializes a memory with the box and body for the ports of :meth:`_West` and :meth:`_East`, and adds the ports.
+
+		A derived class sets the fields its :meth:`_West` and :meth:`_East` read before calling this initializer.
 
 		:param depth:       Number of words.
 		:param dataBits:    Number of bits of a word.
@@ -74,8 +76,6 @@ class Memory(BlockSymbol):
 		:raises TypeError:  If parameter 'dataBits' is not of type :class:`int`.
 		:raises ValueError: If parameter 'dataBits' isn't positive.
 		"""
-		super().__init__()
-
 		if depth is None:
 			raise ValueError("Parameter 'depth' is None.")
 		elif not isinstance(depth, int) or isinstance(depth, bool):
@@ -101,12 +101,10 @@ class Memory(BlockSymbol):
 		self._depth =    depth
 		self._dataBits = dataBits
 
-	def _Build(self) -> None:
-		"""Arrange the block for the ports of :meth:`_West` and :meth:`_East` and add them."""
-		west =      self._West()
-		east =      self._East()
-		bodyWidth = max(48.0, len(self.Qualifier) * 7.0 + 12.0)
-		self._Arrange(len(west), len(east), 0, 0, bodyWidth)
+		west = self._West()
+		east = self._East()
+		super().__init__(len(west), len(east), 0, 0, max(48.0, len(self.Qualifier) * 7.0 + 12.0))
+
 		for side, direction, ports in ((PortSide.West, PortDirection.In, west), (PortSide.East, PortDirection.Out, east)):
 			for index, (name, kind, bits, label) in enumerate(ports):
 				offset = self._Offset(side, index, len(ports))
@@ -185,7 +183,6 @@ class RAM(Memory):
 		:raises ValueError: If parameter 'dataBits' isn't positive.
 		"""
 		super().__init__(depth, dataBits)
-		self._Build()
 
 	def _West(self) -> list[tuple[str, PortKind, Nullable[int], str]]:
 		"""
@@ -224,7 +221,6 @@ class DualPortRAM(Memory):
 		:raises ValueError: If parameter 'dataBits' isn't positive.
 		"""
 		super().__init__(depth, dataBits)
-		self._Build()
 
 	def _West(self) -> list[tuple[str, PortKind, Nullable[int], str]]:
 		"""
@@ -261,7 +257,6 @@ class ROM(Memory):
 		:raises ValueError: If parameter 'dataBits' isn't positive.
 		"""
 		super().__init__(depth, dataBits)
-		self._Build()
 
 	def _West(self) -> list[tuple[str, PortKind, Nullable[int], str]]:
 		"""
@@ -298,7 +293,6 @@ class FIFO(Memory):
 		:raises ValueError: If parameter 'dataBits' isn't positive.
 		"""
 		super().__init__(depth, dataBits)
-		self._Build()
 
 	def _West(self) -> list[tuple[str, PortKind, Nullable[int], str]]:
 		"""
@@ -354,8 +348,6 @@ class RegisterFile(Memory):
 		:raises TypeError:  If parameter 'readPorts' is not of type :class:`int`.
 		:raises ValueError: If parameter 'readPorts' isn't positive.
 		"""
-		super().__init__(depth, dataBits)
-
 		if readPorts is None:
 			raise ValueError("Parameter 'readPorts' is None.")
 		elif not isinstance(readPorts, int) or isinstance(readPorts, bool):
@@ -368,7 +360,8 @@ class RegisterFile(Memory):
 			raise ex
 
 		self._readPorts = readPorts
-		self._Build()
+
+		super().__init__(depth, dataBits)
 
 	@readonly
 	def ReadPorts(self) -> int:

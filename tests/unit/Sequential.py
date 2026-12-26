@@ -188,6 +188,8 @@ class Counters(SymbolTestcase):
 		)
 
 		self.assertPortNames(counter, "load d updown en clk q co rst")
+		self.assertEqual(8, counter["q"].Bits)
+		self.assertIsNone(counter["en"].Bits)
 		self.assertTrue(counter.HasLoad)
 		self.assertTrue(counter.HasCarryOut)
 		self.assertEqual(8, counter["d"].Bits)

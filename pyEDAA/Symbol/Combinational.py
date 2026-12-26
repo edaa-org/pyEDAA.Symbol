@@ -706,8 +706,6 @@ class Decoder(BlockSymbol):
 		:raises ValueError: If parameter 'bits' is out of range 1..8.
 		:raises TypeError:  If parameter 'enable' is not of type :class:`bool`.
 		"""
-		super().__init__()
-
 		if bits is None:
 			raise ValueError("Parameter 'bits' is None.")
 		elif not isinstance(bits, int) or isinstance(bits, bool):
@@ -724,12 +722,13 @@ class Decoder(BlockSymbol):
 			ex.add_note(f"Got type '{getFullyQualifiedName(enable)}'.")
 			raise ex
 
+		outputs = 2 ** bits
+		west =    2 if enable else 1
+		super().__init__(west, outputs, 0, 0, 30.0)
+
 		self._inputBits = bits
 		self._enable =    enable
 
-		outputs = 2 ** bits
-		west =    2 if enable else 1
-		self._Arrange(west, outputs, 0, 0, 30.0)
 		offset = self._Offset(PortSide.West, 0, west)
 		SymbolPort("a", PortDirection.In, PortSide.West, offset, bits=None if bits == 1 else bits, parent=self)
 		if enable:
@@ -779,8 +778,6 @@ class Encoder(BlockSymbol):
 		:raises TypeError:  If parameter 'inputs' is not of type :class:`int`.
 		:raises ValueError: If parameter 'inputs' is less than 2.
 		"""
-		super().__init__()
-
 		if inputs is None:
 			raise ValueError("Parameter 'inputs' is None.")
 		elif not isinstance(inputs, int) or isinstance(inputs, bool):
@@ -792,7 +789,8 @@ class Encoder(BlockSymbol):
 			ex.add_note(f"Got value '{inputs}'.")
 			raise ex
 
-		self._Arrange(inputs, 2, 0, 0, 30.0)
+		super().__init__(inputs, 2, 0, 0, 30.0)
+
 		for index in range(inputs):
 			offset = self._Offset(PortSide.West, index, inputs)
 			SymbolPort(f"i{index}", PortDirection.In, PortSide.West, offset, label=str(index), parent=self)

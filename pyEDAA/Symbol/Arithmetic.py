@@ -80,17 +80,19 @@ class Operator(BlockSymbol):
 
 	_bits: int  #: Number of bits of the operands.
 
-	def __init__(self, bits: int) -> None:
+	def __init__(self, bits: int, east: int, north: int, south: int, bodyWidth: float) -> None:
 		"""
-		Initializes an arithmetic symbol.
+		Initializes an arithmetic symbol with the box and body for its operands and its further ports per side.
 
 		:param bits:        Number of bits of the operands.
+		:param east:        Number of ports on the east side.
+		:param north:       Number of ports on the north side.
+		:param south:       Number of ports on the south side.
+		:param bodyWidth:   Smallest width of the body.
 		:raises ValueError: If parameter 'bits' is None.
 		:raises TypeError:  If parameter 'bits' is not of type :class:`int`.
 		:raises ValueError: If parameter 'bits' isn't positive.
 		"""
-		super().__init__()
-
 		if bits is None:
 			raise ValueError("Parameter 'bits' is None.")
 		elif not isinstance(bits, int) or isinstance(bits, bool):
@@ -101,6 +103,8 @@ class Operator(BlockSymbol):
 			ex = ValueError("Parameter 'bits' isn't positive.")
 			ex.add_note(f"Got value '{bits}'.")
 			raise ex
+
+		super().__init__(2, east, north, south, bodyWidth)
 
 		self._bits = bits
 
@@ -159,8 +163,6 @@ class CarryOperator(Operator):
 		:raises TypeError:  If parameter 'carryIn' is not of type :class:`bool`.
 		:raises TypeError:  If parameter 'carryOut' is not of type :class:`bool`.
 		"""
-		super().__init__(bits)
-
 		for name, flag in (
 			("carryIn",  carryIn),
 			("carryOut", carryOut)
@@ -170,10 +172,11 @@ class CarryOperator(Operator):
 				ex.add_note(f"Got type '{getFullyQualifiedName(flag)}'.")
 				raise ex
 
+		super().__init__(bits, 1, 1 if carryIn else 0, 1 if carryOut else 0, 44.0)
+
 		self._carryIn =  carryIn
 		self._carryOut = carryOut
 
-		self._Arrange(2, 1, 1 if carryIn else 0, 1 if carryOut else 0, 44.0)
 		self._AddOperands(2, bits, bits, 1)
 		if carryIn:
 			offset = self._Offset(PortSide.North, 0, 1)
@@ -236,8 +239,6 @@ class Multiplier(Operator):
 		:raises TypeError:  If parameter 'resultBits' is not of type :class:`int`.
 		:raises ValueError: If parameter 'resultBits' isn't positive.
 		"""
-		super().__init__(bits)
-
 		if resultBits is not None:
 			if not isinstance(resultBits, int) or isinstance(resultBits, bool):
 				ex = TypeError("Parameter 'resultBits' is not of type 'int'.")
@@ -248,9 +249,10 @@ class Multiplier(Operator):
 				ex.add_note(f"Got value '{resultBits}'.")
 				raise ex
 
+		super().__init__(bits, 1, 0, 0, 44.0)
+
 		self._resultBits = 2 * bits if resultBits is None else resultBits
 
-		self._Arrange(2, 1, 0, 0, 44.0)
 		self._AddOperands(2, bits, self._resultBits, 1)
 
 	@readonly
@@ -283,8 +285,6 @@ class Comparator(Operator):
 		:raises ValueError: If parameter 'operation' is None.
 		:raises TypeError:  If parameter 'operation' is not of type :class:`ComparisonOperation`.
 		"""
-		super().__init__(bits)
-
 		if operation is None:
 			raise ValueError("Parameter 'operation' is None.")
 		elif not isinstance(operation, ComparisonOperation):
@@ -292,9 +292,10 @@ class Comparator(Operator):
 			ex.add_note(f"Got type '{getFullyQualifiedName(operation)}'.")
 			raise ex
 
+		super().__init__(bits, 1, 0, 0, 68.0)
+
 		self._operation = operation
 
-		self._Arrange(2, 1, 0, 0, 68.0)
 		self._AddOperands(2, bits, None, 1, f"A{operation.value}B")
 
 	@readonly
@@ -358,8 +359,6 @@ class ALU(Operator):
 		:raises TypeError:    If parameter 'carryOut' is not of type :class:`bool`.
 		:raises TypeError:    If parameter 'zeroFlag' is not of type :class:`bool`.
 		"""
-		super().__init__(bits)
-
 		if operationBits is None:
 			raise ValueError("Parameter 'operationBits' is None.")
 		elif not isinstance(operationBits, int) or isinstance(operationBits, bool):
@@ -381,14 +380,15 @@ class ALU(Operator):
 				ex.add_note(f"Got type '{getFullyQualifiedName(flag)}'.")
 				raise ex
 
+		north = 2 if carryIn else 1
+		east =  2 if zeroFlag else 1
+		super().__init__(bits, east, north, 1 if carryOut else 0, 44.0)
+
 		self._operationBits = operationBits
 		self._carryIn =       carryIn
 		self._carryOut =      carryOut
 		self._zeroFlag =      zeroFlag
 
-		north = 2 if carryIn else 1
-		east =  2 if zeroFlag else 1
-		self._Arrange(2, east, north, 1 if carryOut else 0, 44.0)
 		self._AddOperands(2, bits, bits, east)
 		offset = self._Offset(PortSide.North, 0, north)
 		SymbolPort(
@@ -442,8 +442,6 @@ class Shifter(Operator):
 		:raises ValueError: If parameter 'operation' is None.
 		:raises TypeError:  If parameter 'operation' is not of type :class:`ShiftOperation`.
 		"""
-		super().__init__(bits)
-
 		if operation is None:
 			raise ValueError("Parameter 'operation' is None.")
 		elif not isinstance(operation, ShiftOperation):
@@ -451,9 +449,10 @@ class Shifter(Operator):
 			ex.add_note(f"Got type '{getFullyQualifiedName(operation)}'.")
 			raise ex
 
+		super().__init__(bits, 1, 0, 0, 44.0)
+
 		self._operation = operation
 
-		self._Arrange(2, 1, 0, 0, 44.0)
 		amount = ceil(log2(bits)) if bits > 1 else 1
 		self._AddOperands(2, None if amount == 1 else amount, bits, 1)
 
