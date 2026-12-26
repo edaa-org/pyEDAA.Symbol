@@ -78,46 +78,46 @@ class Operator(BlockSymbol):
 	Abstract base-class of arithmetic symbols: operands ``a`` and ``b`` on the west side, result ``y`` on the east side.
 	"""
 
-	_bitWidth: int  #: Number of bits of the operands.
+	_bits: int  #: Number of bits of the operands.
 
-	def __init__(self, width: int) -> None:
+	def __init__(self, bits: int) -> None:
 		"""
 		Initializes an arithmetic symbol.
 
-		:param width:       Number of bits of the operands.
-		:raises ValueError: If parameter 'width' is None.
-		:raises TypeError:  If parameter 'width' is not of type :class:`int`.
-		:raises ValueError: If parameter 'width' isn't positive.
+		:param bits:        Number of bits of the operands.
+		:raises ValueError: If parameter 'bits' is None.
+		:raises TypeError:  If parameter 'bits' is not of type :class:`int`.
+		:raises ValueError: If parameter 'bits' isn't positive.
 		"""
 		super().__init__()
 
-		if width is None:
-			raise ValueError("Parameter 'width' is None.")
-		elif not isinstance(width, int) or isinstance(width, bool):
-			ex = TypeError("Parameter 'width' is not of type 'int'.")
-			ex.add_note(f"Got type '{getFullyQualifiedName(width)}'.")
+		if bits is None:
+			raise ValueError("Parameter 'bits' is None.")
+		elif not isinstance(bits, int) or isinstance(bits, bool):
+			ex = TypeError("Parameter 'bits' is not of type 'int'.")
+			ex.add_note(f"Got type '{getFullyQualifiedName(bits)}'.")
 			raise ex
-		elif width < 1:
-			ex = ValueError("Parameter 'width' isn't positive.")
-			ex.add_note(f"Got value '{width}'.")
+		elif bits < 1:
+			ex = ValueError("Parameter 'bits' isn't positive.")
+			ex.add_note(f"Got value '{bits}'.")
 			raise ex
 
-		self._bitWidth = width
+		self._bits = bits
 
 	@readonly
-	def BitWidth(self) -> int:
+	def Bits(self) -> int:
 		"""
-		Read-only property to access the number of bits of the operands (:attr:`_bitWidth`).
+		Read-only property to access the number of bits of the operands (:attr:`_bits`).
 
-		:returns: The bit width.
+		:returns: The number of bits.
 		"""
-		return self._bitWidth
+		return self._bits
 
 	def _AddOperands(
 		self,
 		west:        int,
-		bWidth:      Nullable[int],
-		resultWidth: Nullable[int],
+		bBits:       Nullable[int],
+		resultBits:  Nullable[int],
 		east:        int,
 		resultLabel: str = "Y"
 	) -> None:
@@ -125,17 +125,17 @@ class Operator(BlockSymbol):
 		Add operands ``a``, ``b`` and result ``y``.
 
 		:param west:        Number of ports on the west side.
-		:param bWidth:      Number of bits of operand ``b``, or ``None`` for a single-bit pin.
-		:param resultWidth: Number of bits of result ``y``, or ``None`` for a single-bit pin.
+		:param bBits:       Number of bits of operand ``b``, or ``None`` for a single-bit pin.
+		:param resultBits:  Number of bits of result ``y``, or ``None`` for a single-bit pin.
 		:param east:        Number of ports on the east side.
 		:param resultLabel: Optional, label of result ``y``. Default: ``"Y"``.
 		"""
 		offset = self._Offset(PortSide.West, 0, west)
-		SymbolPort("a", PortDirection.In, PortSide.West, offset, width=self._bitWidth, label="A", parent=self)
+		SymbolPort("a", PortDirection.In, PortSide.West, offset, bits=self._bits, label="A", parent=self)
 		offset = self._Offset(PortSide.West, 1, west)
-		SymbolPort("b", PortDirection.In, PortSide.West, offset, width=bWidth, label="B", parent=self)
+		SymbolPort("b", PortDirection.In, PortSide.West, offset, bits=bBits, label="B", parent=self)
 		offset = self._Offset(PortSide.East, 0, east)
-		SymbolPort("y", PortDirection.Out, PortSide.East, offset, width=resultWidth, label=resultLabel, parent=self)
+		SymbolPort("y", PortDirection.Out, PortSide.East, offset, bits=resultBits, label=resultLabel, parent=self)
 
 
 @export
@@ -146,20 +146,20 @@ class CarryOperator(Operator):
 	_carryIn:  bool  #: If ``True``, the symbol has the carry input ``ci``.
 	_carryOut: bool  #: If ``True``, the symbol has the carry output ``co``.
 
-	def __init__(self, width: int = 8, *, carryIn: bool = False, carryOut: bool = False) -> None:
+	def __init__(self, bits: int = 8, *, carryIn: bool = False, carryOut: bool = False) -> None:
 		"""
 		Initializes an adder or subtractor.
 
-		:param width:       Optional, number of bits of the operands and the result. Default: ``8``.
+		:param bits:        Optional, number of bits of the operands and the result. Default: ``8``.
 		:param carryIn:     Optional, if ``True``, the symbol has the carry input ``ci``. Default: ``False``.
 		:param carryOut:    Optional, if ``True``, the symbol has the carry output ``co``. Default: ``False``.
-		:raises ValueError: If parameter 'width' is None.
-		:raises TypeError:  If parameter 'width' is not of type :class:`int`.
-		:raises ValueError: If parameter 'width' isn't positive.
+		:raises ValueError: If parameter 'bits' is None.
+		:raises TypeError:  If parameter 'bits' is not of type :class:`int`.
+		:raises ValueError: If parameter 'bits' isn't positive.
 		:raises TypeError:  If parameter 'carryIn' is not of type :class:`bool`.
 		:raises TypeError:  If parameter 'carryOut' is not of type :class:`bool`.
 		"""
-		super().__init__(width)
+		super().__init__(bits)
 
 		for name, flag in (
 			("carryIn",  carryIn),
@@ -174,7 +174,7 @@ class CarryOperator(Operator):
 		self._carryOut = carryOut
 
 		self._Arrange(2, 1, 1 if carryIn else 0, 1 if carryOut else 0, 44.0)
-		self._AddOperands(2, width, width, 1)
+		self._AddOperands(2, bits, bits, 1)
 		if carryIn:
 			offset = self._Offset(PortSide.North, 0, 1)
 			SymbolPort("ci", PortDirection.In, PortSide.North, offset, kind=PortKind.CarryIn, label="CI", parent=self)
@@ -222,45 +222,45 @@ class Multiplier(Operator):
 
 	_QUALIFIER: ClassVar[str] = "×"  #: Qualifying symbol: the sign of the multiplication.
 
-	_resultWidth: int  #: Number of bits of the result.
+	_resultBits: int  #: Number of bits of the result.
 
-	def __init__(self, width: int = 8, *, resultWidth: Nullable[int] = None) -> None:
+	def __init__(self, bits: int = 8, *, resultBits: Nullable[int] = None) -> None:
 		"""
 		Initializes a multiplier.
 
-		:param width:       Optional, number of bits of the operands. Default: ``8``.
-		:param resultWidth: Optional, number of bits of the result. Default: ``None``, twice the operands' width.
-		:raises ValueError: If parameter 'width' is None.
-		:raises TypeError:  If parameter 'width' is not of type :class:`int`.
-		:raises ValueError: If parameter 'width' isn't positive.
-		:raises TypeError:  If parameter 'resultWidth' is not of type :class:`int`.
-		:raises ValueError: If parameter 'resultWidth' isn't positive.
+		:param bits:        Optional, number of bits of the operands. Default: ``8``.
+		:param resultBits:  Optional, number of bits of the result. Default: ``None``, twice the operands' number of bits.
+		:raises ValueError: If parameter 'bits' is None.
+		:raises TypeError:  If parameter 'bits' is not of type :class:`int`.
+		:raises ValueError: If parameter 'bits' isn't positive.
+		:raises TypeError:  If parameter 'resultBits' is not of type :class:`int`.
+		:raises ValueError: If parameter 'resultBits' isn't positive.
 		"""
-		super().__init__(width)
+		super().__init__(bits)
 
-		if resultWidth is not None:
-			if not isinstance(resultWidth, int) or isinstance(resultWidth, bool):
-				ex = TypeError("Parameter 'resultWidth' is not of type 'int'.")
-				ex.add_note(f"Got type '{getFullyQualifiedName(resultWidth)}'.")
+		if resultBits is not None:
+			if not isinstance(resultBits, int) or isinstance(resultBits, bool):
+				ex = TypeError("Parameter 'resultBits' is not of type 'int'.")
+				ex.add_note(f"Got type '{getFullyQualifiedName(resultBits)}'.")
 				raise ex
-			elif resultWidth < 1:
-				ex = ValueError("Parameter 'resultWidth' isn't positive.")
-				ex.add_note(f"Got value '{resultWidth}'.")
+			elif resultBits < 1:
+				ex = ValueError("Parameter 'resultBits' isn't positive.")
+				ex.add_note(f"Got value '{resultBits}'.")
 				raise ex
 
-		self._resultWidth = 2 * width if resultWidth is None else resultWidth
+		self._resultBits = 2 * bits if resultBits is None else resultBits
 
 		self._Arrange(2, 1, 0, 0, 44.0)
-		self._AddOperands(2, width, self._resultWidth, 1)
+		self._AddOperands(2, bits, self._resultBits, 1)
 
 	@readonly
-	def ResultWidth(self) -> int:
+	def ResultBits(self) -> int:
 		"""
-		Read-only property to access the number of bits of the result (:attr:`_resultWidth`).
+		Read-only property to access the number of bits of the result (:attr:`_resultBits`).
 
-		:returns: The result's bit width.
+		:returns: The number of bits of the result.
 		"""
-		return self._resultWidth
+		return self._resultBits
 
 
 @export
@@ -271,19 +271,19 @@ class Comparator(Operator):
 
 	_operation: ComparisonOperation  #: The comparison.
 
-	def __init__(self, width: int = 8, *, operation: ComparisonOperation = ComparisonOperation.Equal) -> None:
+	def __init__(self, bits: int = 8, *, operation: ComparisonOperation = ComparisonOperation.Equal) -> None:
 		"""
 		Initializes a comparator.
 
-		:param width:       Optional, number of bits of the operands. Default: ``8``.
+		:param bits:        Optional, number of bits of the operands. Default: ``8``.
 		:param operation:   Optional, the comparison. Default: :attr:`ComparisonOperation.Equal`.
-		:raises ValueError: If parameter 'width' is None.
-		:raises TypeError:  If parameter 'width' is not of type :class:`int`.
-		:raises ValueError: If parameter 'width' isn't positive.
+		:raises ValueError: If parameter 'bits' is None.
+		:raises TypeError:  If parameter 'bits' is not of type :class:`int`.
+		:raises ValueError: If parameter 'bits' isn't positive.
 		:raises ValueError: If parameter 'operation' is None.
 		:raises TypeError:  If parameter 'operation' is not of type :class:`ComparisonOperation`.
 		"""
-		super().__init__(width)
+		super().__init__(bits)
 
 		if operation is None:
 			raise ValueError("Parameter 'operation' is None.")
@@ -295,7 +295,7 @@ class Comparator(Operator):
 		self._operation = operation
 
 		self._Arrange(2, 1, 0, 0, 68.0)
-		self._AddOperands(2, width, None, 1, f"A{operation.value}B")
+		self._AddOperands(2, bits, None, 1, f"A{operation.value}B")
 
 	@readonly
 	def Operation(self) -> ComparisonOperation:
@@ -326,49 +326,49 @@ class ALU(Operator):
 
 	_QUALIFIER: ClassVar[str] = "ALU"  #: Qualifying symbol of an arithmetic logic unit.
 
-	_operationWidth: int   #: Number of bits of the operation select.
-	_carryIn:        bool  #: If ``True``, the ALU has the carry input ``ci``.
-	_carryOut:       bool  #: If ``True``, the ALU has the carry output ``co``.
-	_zeroFlag:       bool  #: If ``True``, the ALU has the zero flag ``zero``.
+	_operationBits: int   #: Number of bits of the operation select.
+	_carryIn:       bool  #: If ``True``, the ALU has the carry input ``ci``.
+	_carryOut:      bool  #: If ``True``, the ALU has the carry output ``co``.
+	_zeroFlag:      bool  #: If ``True``, the ALU has the zero flag ``zero``.
 
 	def __init__(
 		self,
-		width:          int = 8,
+		bits:          int = 8,
 		*,
-		operationWidth: int = 3,
-		carryIn:        bool = False,
-		carryOut:       bool = False,
-		zeroFlag:       bool = False
+		operationBits: int = 3,
+		carryIn:       bool = False,
+		carryOut:      bool = False,
+		zeroFlag:      bool = False
 	) -> None:
 		"""
 		Initializes an arithmetic logic unit.
 
-		:param width:          Optional, number of bits of the operands and the result. Default: ``8``.
-		:param operationWidth: Optional, number of bits of the operation select. Default: ``3``.
-		:param carryIn:        Optional, if ``True``, the ALU has the carry input ``ci``. Default: ``False``.
-		:param carryOut:       Optional, if ``True``, the ALU has the carry output ``co``. Default: ``False``.
-		:param zeroFlag:       Optional, if ``True``, the ALU has the zero flag ``zero``. Default: ``False``.
-		:raises ValueError:    If parameter 'width' is None.
-		:raises TypeError:     If parameter 'width' is not of type :class:`int`.
-		:raises ValueError:    If parameter 'width' isn't positive.
-		:raises ValueError:    If parameter 'operationWidth' is None.
-		:raises TypeError:     If parameter 'operationWidth' is not of type :class:`int`.
-		:raises ValueError:    If parameter 'operationWidth' isn't positive.
-		:raises TypeError:     If parameter 'carryIn' is not of type :class:`bool`.
-		:raises TypeError:     If parameter 'carryOut' is not of type :class:`bool`.
-		:raises TypeError:     If parameter 'zeroFlag' is not of type :class:`bool`.
+		:param bits:          Optional, number of bits of the operands and the result. Default: ``8``.
+		:param operationBits: Optional, number of bits of the operation select. Default: ``3``.
+		:param carryIn:       Optional, if ``True``, the ALU has the carry input ``ci``. Default: ``False``.
+		:param carryOut:      Optional, if ``True``, the ALU has the carry output ``co``. Default: ``False``.
+		:param zeroFlag:      Optional, if ``True``, the ALU has the zero flag ``zero``. Default: ``False``.
+		:raises ValueError:   If parameter 'bits' is None.
+		:raises TypeError:    If parameter 'bits' is not of type :class:`int`.
+		:raises ValueError:   If parameter 'bits' isn't positive.
+		:raises ValueError:   If parameter 'operationBits' is None.
+		:raises TypeError:    If parameter 'operationBits' is not of type :class:`int`.
+		:raises ValueError:   If parameter 'operationBits' isn't positive.
+		:raises TypeError:    If parameter 'carryIn' is not of type :class:`bool`.
+		:raises TypeError:    If parameter 'carryOut' is not of type :class:`bool`.
+		:raises TypeError:    If parameter 'zeroFlag' is not of type :class:`bool`.
 		"""
-		super().__init__(width)
+		super().__init__(bits)
 
-		if operationWidth is None:
-			raise ValueError("Parameter 'operationWidth' is None.")
-		elif not isinstance(operationWidth, int) or isinstance(operationWidth, bool):
-			ex = TypeError("Parameter 'operationWidth' is not of type 'int'.")
-			ex.add_note(f"Got type '{getFullyQualifiedName(operationWidth)}'.")
+		if operationBits is None:
+			raise ValueError("Parameter 'operationBits' is None.")
+		elif not isinstance(operationBits, int) or isinstance(operationBits, bool):
+			ex = TypeError("Parameter 'operationBits' is not of type 'int'.")
+			ex.add_note(f"Got type '{getFullyQualifiedName(operationBits)}'.")
 			raise ex
-		elif operationWidth < 1:
-			ex = ValueError("Parameter 'operationWidth' isn't positive.")
-			ex.add_note(f"Got value '{operationWidth}'.")
+		elif operationBits < 1:
+			ex = ValueError("Parameter 'operationBits' isn't positive.")
+			ex.add_note(f"Got value '{operationBits}'.")
 			raise ex
 
 		for name, flag in (
@@ -381,20 +381,20 @@ class ALU(Operator):
 				ex.add_note(f"Got type '{getFullyQualifiedName(flag)}'.")
 				raise ex
 
-		self._operationWidth = operationWidth
-		self._carryIn =        carryIn
-		self._carryOut =       carryOut
-		self._zeroFlag =       zeroFlag
+		self._operationBits = operationBits
+		self._carryIn =       carryIn
+		self._carryOut =      carryOut
+		self._zeroFlag =      zeroFlag
 
 		north = 2 if carryIn else 1
 		east =  2 if zeroFlag else 1
 		self._Arrange(2, east, north, 1 if carryOut else 0, 44.0)
-		self._AddOperands(2, width, width, east)
+		self._AddOperands(2, bits, bits, east)
 		offset = self._Offset(PortSide.North, 0, north)
 		SymbolPort(
 			"op", PortDirection.In, PortSide.North, offset,
 			kind=PortKind.Select,
-			width=operationWidth,
+			bits=operationBits,
 			label="OP",
 			parent=self
 		)
@@ -411,13 +411,13 @@ class ALU(Operator):
 			SymbolPort("co", PortDirection.Out, PortSide.South, offset, kind=PortKind.CarryOut, label="CO", parent=self)
 
 	@readonly
-	def OperationWidth(self) -> int:
+	def OperationBits(self) -> int:
 		"""
-		Read-only property to access the number of bits of the operation select (:attr:`_operationWidth`).
+		Read-only property to access the number of bits of the operation select (:attr:`_operationBits`).
 
-		:returns: The select's bit width.
+		:returns: The number of bits of the operation select.
 		"""
-		return self._operationWidth
+		return self._operationBits
 
 
 @export
@@ -428,21 +428,21 @@ class Shifter(Operator):
 
 	_operation: ShiftOperation  #: The shift or rotation.
 
-	def __init__(self, width: int = 8, *, operation: ShiftOperation = ShiftOperation.ShiftLeft) -> None:
+	def __init__(self, bits: int = 8, *, operation: ShiftOperation = ShiftOperation.ShiftLeft) -> None:
 		"""
 		Initializes a shifter.
 
-		The amount ``b`` is ``ceil(log2(width))`` bits wide.
+		The amount ``b`` is ``ceil(log2(bits))`` bits wide.
 
-		:param width:       Optional, number of bits of the data and the result. Default: ``8``.
+		:param bits:        Optional, number of bits of the data and the result. Default: ``8``.
 		:param operation:   Optional, the shift or rotation. Default: :attr:`ShiftOperation.ShiftLeft`.
-		:raises ValueError: If parameter 'width' is None.
-		:raises TypeError:  If parameter 'width' is not of type :class:`int`.
-		:raises ValueError: If parameter 'width' isn't positive.
+		:raises ValueError: If parameter 'bits' is None.
+		:raises TypeError:  If parameter 'bits' is not of type :class:`int`.
+		:raises ValueError: If parameter 'bits' isn't positive.
 		:raises ValueError: If parameter 'operation' is None.
 		:raises TypeError:  If parameter 'operation' is not of type :class:`ShiftOperation`.
 		"""
-		super().__init__(width)
+		super().__init__(bits)
 
 		if operation is None:
 			raise ValueError("Parameter 'operation' is None.")
@@ -454,8 +454,8 @@ class Shifter(Operator):
 		self._operation = operation
 
 		self._Arrange(2, 1, 0, 0, 44.0)
-		amount = ceil(log2(width)) if width > 1 else 1
-		self._AddOperands(2, None if amount == 1 else amount, width, 1)
+		amount = ceil(log2(bits)) if bits > 1 else 1
+		self._AddOperands(2, None if amount == 1 else amount, bits, 1)
 
 	@readonly
 	def Operation(self) -> ShiftOperation:

@@ -49,7 +49,7 @@ class Arithmetic(SymbolTestcase):
 		adder = Adder(16, carryIn=True, carryOut=True)
 
 		self.assertPortNames(adder, "a b y ci co")
-		self.assertEqual(16, adder.BitWidth)
+		self.assertEqual(16, adder.Bits)
 		self.assertTrue(adder.HasCarryIn)
 		self.assertTrue(adder.HasCarryOut)
 		self.assertIs(PortSide.North, adder["ci"].Side)
@@ -63,41 +63,41 @@ class Arithmetic(SymbolTestcase):
 		self.assertEqual("−", subtractor.Qualifier)
 
 	def test_Multiplier(self) -> None:
-		self.assertEqual(16, Multiplier(8)["y"].Width)
-		self.assertEqual(8, Multiplier(8, resultWidth=8).ResultWidth)
+		self.assertEqual(16, Multiplier(8)["y"].Bits)
+		self.assertEqual(8, Multiplier(8, resultBits=8).ResultBits)
 
 	def test_Comparator(self) -> None:
 		comparator = Comparator(8, operation=ComparisonOperation.LessEqual)
 
 		self.assertPortNames(comparator, "a b y")
-		self.assertIsNone(comparator["y"].Width)
+		self.assertIsNone(comparator["y"].Bits)
 		self.assertEqual("A≤B", comparator["y"].Label)
 		self.assertEqual("≤", comparator.Qualifier)
 		self.assertIs(ComparisonOperation.LessEqual, comparator.Operation)
 
 	def test_ALU(self) -> None:
-		alu = ALU(32, operationWidth=4, carryIn=True, carryOut=True, zeroFlag=True)
+		alu = ALU(32, operationBits=4, carryIn=True, carryOut=True, zeroFlag=True)
 
 		self.assertPortNames(alu, "a b y op ci zero co")
-		self.assertEqual(4, alu.OperationWidth)
-		self.assertEqual(4, alu["op"].Width)
+		self.assertEqual(4, alu.OperationBits)
+		self.assertEqual(4, alu["op"].Bits)
 		self.assertIs(PortKind.Select, alu["op"].Kind)
 
 	def test_Shifter(self) -> None:
 		shifter = Shifter(32, operation=ShiftOperation.ShiftRightArithmetic)
 
 		self.assertPortNames(shifter, "a b y")
-		self.assertEqual(5, shifter["b"].Width)
+		self.assertEqual(5, shifter["b"].Bits)
 		self.assertEqual(">>>", shifter.Qualifier)
 
 	def test_ParameterChecks(self) -> None:
 		for cls, keywords, exception, message in (
-			(Adder,      {"width": 0},           ValueError, "Parameter 'width' isn't positive."),
+			(Adder,      {"bits": 0},           ValueError, "Parameter 'bits' isn't positive."),
 			(Adder,      {"carryIn": 1},         TypeError,  "Parameter 'carryIn' is not of type 'bool'."),
-			(Multiplier, {"resultWidth": 0},     ValueError, "Parameter 'resultWidth' isn't positive."),
+			(Multiplier, {"resultBits": 0},     ValueError, "Parameter 'resultBits' isn't positive."),
 			(Comparator, {"operation": None},    ValueError, "Parameter 'operation' is None."),
 			(Comparator, {"operation": "<"},     TypeError,  "Parameter 'operation' is not of type 'ComparisonOperation'."),
-			(ALU,        {"operationWidth": 0},  ValueError, "Parameter 'operationWidth' isn't positive."),
+			(ALU,        {"operationBits": 0},  ValueError, "Parameter 'operationBits' isn't positive."),
 			(Shifter,    {"operation": "<<"},    TypeError,  "Parameter 'operation' is not of type 'ShiftOperation'."),
 		):
 			with self.subTest(message=message):

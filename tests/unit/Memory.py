@@ -49,12 +49,12 @@ class Memories(SymbolTestcase):
 
 		self.assertPortNames(ram, "addr d we clk q")
 		self.assertEqual(1024, ram.Depth)
-		self.assertEqual(16, ram.DataWidth)
-		self.assertEqual(10, ram.AddressWidth)
-		self.assertEqual(10, ram["addr"].Width)
+		self.assertEqual(16, ram.DataBits)
+		self.assertEqual(10, ram.AddressBits)
+		self.assertEqual(10, ram["addr"].Bits)
 		self.assertIs(PortKind.WriteEnable, ram["we"].Kind)
-		self.assertIsNone(ram["we"].Width)
-		self.assertIsNone(ram["clk"].Width)
+		self.assertIsNone(ram["we"].Bits)
+		self.assertIsNone(ram["clk"].Bits)
 		self.assertEqual("RAM 1024×16", ram.Qualifier)
 
 	def test_DualPortRAM(self) -> None:
@@ -64,7 +64,7 @@ class Memories(SymbolTestcase):
 		rom = ROM(300, 8)
 
 		self.assertPortNames(rom, "addr clk q")
-		self.assertEqual(9, rom.AddressWidth)
+		self.assertEqual(9, rom.AddressBits)
 
 	def test_FIFO(self) -> None:
 		fifo = FIFO()
@@ -78,7 +78,7 @@ class Memories(SymbolTestcase):
 
 		self.assertPortNames(registerFile, "wa wd we ra0 ra1 ra2 clk rd0 rd1 rd2")
 		self.assertEqual(3, registerFile.ReadPorts)
-		self.assertEqual(5, registerFile["ra2"].Width)
+		self.assertEqual(5, registerFile["ra2"].Bits)
 
 	def test_Abstract(self) -> None:
 		with self.assertRaises(AbstractClassError):
@@ -89,9 +89,9 @@ class Memories(SymbolTestcase):
 			((None, 8), {},                 ValueError, "Parameter 'depth' is None."),
 			(("16", 8), {},                 TypeError,  "Parameter 'depth' is not of type 'int'."),
 			((1, 8),    {},                 ValueError, "Parameter 'depth' is less than 2."),
-			((16, None), {},                ValueError, "Parameter 'dataWidth' is None."),
-			((16, 8.0), {},                 TypeError,  "Parameter 'dataWidth' is not of type 'int'."),
-			((16, 0),   {},                 ValueError, "Parameter 'dataWidth' isn't positive."),
+			((16, None), {},                ValueError, "Parameter 'dataBits' is None."),
+			((16, 8.0), {},                 TypeError,  "Parameter 'dataBits' is not of type 'int'."),
+			((16, 0),   {},                 ValueError, "Parameter 'dataBits' isn't positive."),
 			((16, 8),   {"readPorts": 0},   ValueError, "Parameter 'readPorts' isn't positive."),
 		):
 			with self.subTest(message=message):

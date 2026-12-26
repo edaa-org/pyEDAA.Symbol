@@ -267,7 +267,7 @@ class Coders(SymbolTestcase):
 		decoder = Decoder(2, enable=True)
 
 		self.assertPortNames(decoder, "a en y0 y1 y2 y3")
-		self.assertEqual(2, decoder.InputWidth)
+		self.assertEqual(2, decoder.InputBits)
 		self.assertTrue(decoder.HasEnable)
 		self.assertEqual("DEC", decoder.Qualifier)
 
@@ -275,19 +275,19 @@ class Coders(SymbolTestcase):
 		with self.assertRaises(ValueError) as context:
 			Decoder(9)
 
-		self.assertEqual("Parameter 'width' is out of range 1..8.", str(context.exception))
+		self.assertEqual("Parameter 'bits' is out of range 1..8.", str(context.exception))
 
 	def test_Encoder(self) -> None:
 		encoder = Encoder(5)
 
 		self.assertPortNames(encoder, "i0 i1 i2 i3 i4 y valid")
 		self.assertEqual(5, encoder.InputCount)
-		self.assertEqual(3, encoder.OutputWidth)
-		self.assertEqual(3, encoder["y"].Width)
+		self.assertEqual(3, encoder.OutputBits)
+		self.assertEqual(3, encoder["y"].Bits)
 		self.assertIs(PortKind.Status, encoder["valid"].Kind)
-		self.assertIsNone(encoder["valid"].Width)
+		self.assertIsNone(encoder["valid"].Bits)
 
 	def test_SingleBitPins(self) -> None:
-		self.assertIsNone(Encoder(2)["y"].Width)
-		self.assertIsNone(Decoder(1)["a"].Width)
-		self.assertEqual(2, Decoder(2)["a"].Width)
+		self.assertIsNone(Encoder(2)["y"].Bits)
+		self.assertIsNone(Decoder(1)["a"].Bits)
+		self.assertEqual(2, Decoder(2)["a"].Bits)

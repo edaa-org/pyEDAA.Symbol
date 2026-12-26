@@ -9,7 +9,7 @@ result ``y`` on the east side, carries on the north (in) and south (out) side.
 :class:`~pyEDAA.Symbol.Arithmetic.Adder` and :class:`~pyEDAA.Symbol.Arithmetic.Subtractor`
   |rarr| optional carry input ``ci`` and carry output ``co``.
 :class:`~pyEDAA.Symbol.Arithmetic.Multiplier`
-  |rarr| a result twice as wide as the operands, or of a given width.
+  |rarr| a result twice as wide as the operands, or of a given number of bits.
 :class:`~pyEDAA.Symbol.Arithmetic.Comparator`
   |rarr| a one-bit result of a comparison (:class:`~pyEDAA.Symbol.Arithmetic.ComparisonOperation`).
 :class:`~pyEDAA.Symbol.Arithmetic.ALU`

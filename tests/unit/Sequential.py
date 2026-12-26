@@ -164,7 +164,7 @@ class Counters(SymbolTestcase):
 		counter = Counter()
 
 		self.assertPortNames(counter, "clk q")
-		self.assertEqual(4, counter["q"].Width)
+		self.assertEqual(4, counter["q"].Bits)
 		self.assertIs(CountDirection.Up, counter.Direction)
 		self.assertEqual("CTR", counter.Qualifier)
 		self.assertIsInstance(counter, ClockedBlock)
@@ -173,9 +173,9 @@ class Counters(SymbolTestcase):
 	def test_Counter_SingleBit(self) -> None:
 		counter = Counter(None, load=True)
 
-		self.assertIsNone(counter["q"].Width)
-		self.assertIsNone(counter["d"].Width)
-		self.assertIsNone(counter["load"].Width)
+		self.assertIsNone(counter["q"].Bits)
+		self.assertIsNone(counter["d"].Bits)
+		self.assertIsNone(counter["load"].Bits)
 
 	def test_Counter_AllPorts(self) -> None:
 		counter = Counter(
@@ -190,7 +190,7 @@ class Counters(SymbolTestcase):
 		self.assertPortNames(counter, "load d updown en clk q co rst")
 		self.assertTrue(counter.HasLoad)
 		self.assertTrue(counter.HasCarryOut)
-		self.assertEqual(8, counter["d"].Width)
+		self.assertEqual(8, counter["d"].Bits)
 		self.assertIs(PortKind.CarryOut, counter["co"].Kind)
 		self.assertEqual("SR", counter["rst"].Label)
 
@@ -209,7 +209,7 @@ class Counters(SymbolTestcase):
 		register = ShiftRegister(4, serialInput=False, parallelLoad=True, parallelOutput=False)
 
 		self.assertPortNames(register, "load d clk so")
-		self.assertEqual(4, register["d"].Width)
+		self.assertEqual(4, register["d"].Bits)
 
 	def test_ShiftRegister_NoInput(self) -> None:
 		with self.assertRaises(ValueError) as context:

@@ -623,7 +623,7 @@ class Counter(ClockedBlock, EdgeTriggeredMixin):
 
 	def __init__(
 		self,
-		width:     Nullable[int] = 4,
+		bits:      Nullable[int] = 4,
 		*,
 		direction: CountDirection = CountDirection.Up,
 		load:      bool = False,
@@ -636,7 +636,7 @@ class Counter(ClockedBlock, EdgeTriggeredMixin):
 		"""
 		Initializes a binary counter.
 
-		:param width:       Optional, number of bits of the count, or ``None`` for a single-bit count. Default: ``4``.
+		:param bits:        Optional, number of bits of the count, or ``None`` for a single-bit count. Default: ``4``.
 		:param direction:   Optional, direction of counting. Default: :attr:`CountDirection.Up`.
 		:param load:        Optional, if ``True``, the counter can be loaded with ``d``. Default: ``False``.
 		:param enable:      Optional, if ``True``, the counter has a clock enable. Default: ``False``.
@@ -644,8 +644,8 @@ class Counter(ClockedBlock, EdgeTriggeredMixin):
 		:param clockEdge:   Optional, edge of the clock. Default: :attr:`ClockEdge.Rising`.
 		:param reset:       Optional, kind of the reset input. Default: ``None``, no reset.
 		:param activeLow:   Optional, if ``True``, the reset is active low. Default: ``False``.
-		:raises TypeError:  If parameter 'width' is not of type :class:`int`.
-		:raises ValueError: If parameter 'width' isn't positive.
+		:raises TypeError:  If parameter 'bits' is not of type :class:`int`.
+		:raises ValueError: If parameter 'bits' isn't positive.
 		:raises ValueError: If parameter 'direction' is None.
 		:raises TypeError:  If parameter 'direction' is not of type :class:`CountDirection`.
 		:raises TypeError:  If parameter 'load' is not of type :class:`bool`.
@@ -656,7 +656,7 @@ class Counter(ClockedBlock, EdgeTriggeredMixin):
 		:raises TypeError:  If parameter 'reset' is not of type :class:`ResetKind`.
 		:raises TypeError:  If parameter 'activeLow' is not of type :class:`bool`.
 		"""
-		super().__init__(width, reset, activeLow)
+		super().__init__(bits, reset, activeLow)
 		EdgeTriggeredMixin.__init__(self, clockEdge, enable)
 
 		if direction is None:
@@ -681,7 +681,7 @@ class Counter(ClockedBlock, EdgeTriggeredMixin):
 
 		west = []
 		if load:
-			west.extend((("load", PortKind.Load, None, "LD"), ("d", PortKind.Data, width, "D")))
+			west.extend((("load", PortKind.Load, None, "LD"), ("d", PortKind.Data, bits, "D")))
 
 		if direction is CountDirection.UpDown:
 			west.append(("updown", PortKind.Data, None, "U/D"))
@@ -694,11 +694,11 @@ class Counter(ClockedBlock, EdgeTriggeredMixin):
 		self._Arrange(count, east, 0, 1 if reset is not None else 0, 48.0)
 		for index, (name, kind, bits, label) in enumerate(west):
 			offset = self._Offset(PortSide.West, index, count)
-			SymbolPort(name, PortDirection.In, PortSide.West, offset, kind=kind, width=bits, label=label, parent=self)
+			SymbolPort(name, PortDirection.In, PortSide.West, offset, kind=kind, bits=bits, label=label, parent=self)
 
 		self._AddClock(self._Offset(PortSide.West, count - 1, count))
 		offset = self._Offset(PortSide.East, 0, east)
-		SymbolPort("q", PortDirection.Out, PortSide.East, offset, width=width, label="Q", parent=self)
+		SymbolPort("q", PortDirection.Out, PortSide.East, offset, bits=bits, label="Q", parent=self)
 		if carryOut:
 			offset = self._Offset(PortSide.East, 1, east)
 			SymbolPort("co", PortDirection.Out, PortSide.East, offset, kind=PortKind.CarryOut, label="CO", parent=self)
@@ -751,7 +751,7 @@ class ShiftRegister(ClockedBlock, EdgeTriggeredMixin):
 
 	def __init__(
 		self,
-		width:          Nullable[int] = 8,
+		bits:           Nullable[int] = 8,
 		*,
 		direction:      ShiftDirection = ShiftDirection.Left,
 		serialInput:    bool = True,
@@ -765,7 +765,7 @@ class ShiftRegister(ClockedBlock, EdgeTriggeredMixin):
 		"""
 		Initializes a shift register.
 
-		:param width:          Optional, number of bits, or ``None`` for a single stage on single-bit pins. Default:
+		:param bits:           Optional, number of bits, or ``None`` for a single stage on single-bit pins. Default:
 		                       ``8``.
 		:param direction:      Optional, direction of shifting. Default: :attr:`ShiftDirection.Left`.
 		:param serialInput:    Optional, if ``True``, the register has the serial input ``si``. Default: ``True``.
@@ -775,8 +775,8 @@ class ShiftRegister(ClockedBlock, EdgeTriggeredMixin):
 		:param clockEdge:      Optional, edge of the clock. Default: :attr:`ClockEdge.Rising`.
 		:param reset:          Optional, kind of the reset input. Default: ``None``, no reset.
 		:param activeLow:      Optional, if ``True``, the reset is active low. Default: ``False``.
-		:raises TypeError:     If parameter 'width' is not of type :class:`int`.
-		:raises ValueError:    If parameter 'width' isn't positive.
+		:raises TypeError:     If parameter 'bits' is not of type :class:`int`.
+		:raises ValueError:    If parameter 'bits' isn't positive.
 		:raises ValueError:    If parameter 'direction' is None.
 		:raises TypeError:     If parameter 'direction' is not of type :class:`ShiftDirection`.
 		:raises TypeError:     If parameter 'serialInput' is not of type :class:`bool`.
@@ -790,7 +790,7 @@ class ShiftRegister(ClockedBlock, EdgeTriggeredMixin):
 		:raises TypeError:     If parameter 'reset' is not of type :class:`ResetKind`.
 		:raises TypeError:     If parameter 'activeLow' is not of type :class:`bool`.
 		"""
-		super().__init__(width, reset, activeLow)
+		super().__init__(bits, reset, activeLow)
 		EdgeTriggeredMixin.__init__(self, clockEdge, enable)
 
 		if direction is None:
@@ -825,7 +825,7 @@ class ShiftRegister(ClockedBlock, EdgeTriggeredMixin):
 			west.append(("si", PortKind.Data, None, "SI"))
 
 		if parallelLoad:
-			west.extend((("load", PortKind.Load, None, "LD"), ("d", PortKind.Data, width, "D")))
+			west.extend((("load", PortKind.Load, None, "LD"), ("d", PortKind.Data, bits, "D")))
 
 		if enable:
 			west.append(("en", PortKind.Enable, None, "EN"))
@@ -835,12 +835,12 @@ class ShiftRegister(ClockedBlock, EdgeTriggeredMixin):
 		self._Arrange(count, east, 0, 1 if reset is not None else 0, 48.0)
 		for index, (name, kind, bits, label) in enumerate(west):
 			offset = self._Offset(PortSide.West, index, count)
-			SymbolPort(name, PortDirection.In, PortSide.West, offset, kind=kind, width=bits, label=label, parent=self)
+			SymbolPort(name, PortDirection.In, PortSide.West, offset, kind=kind, bits=bits, label=label, parent=self)
 
 		self._AddClock(self._Offset(PortSide.West, count - 1, count))
 		if parallelOutput:
 			offset = self._Offset(PortSide.East, 0, east)
-			SymbolPort("q", PortDirection.Out, PortSide.East, offset, width=width, label="Q", parent=self)
+			SymbolPort("q", PortDirection.Out, PortSide.East, offset, bits=bits, label="Q", parent=self)
 
 		offset = self._Offset(PortSide.East, east - 1, east)
 		SymbolPort("so", PortDirection.Out, PortSide.East, offset, label="SO", parent=self)

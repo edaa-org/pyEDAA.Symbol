@@ -4,7 +4,7 @@ Memory Symbols
 ##############
 
 Module :mod:`pyEDAA.Symbol.Memory` holds the memories. A memory has a number of words (``depth``) of a number of bits
-(``dataWidth``); the address is ``ceil(log2(depth))`` bits wide. The qualifier names the kind and the organization, e.g.
+(``dataBits``); the address is ``ceil(log2(depth))`` bits wide. The qualifier names the kind and the organization, e.g.
 ``RAM 256×8``.
 
 :class:`~pyEDAA.Symbol.Memory.RAM`

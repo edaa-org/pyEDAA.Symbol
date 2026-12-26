@@ -692,31 +692,31 @@ class Decoder(BlockSymbol):
 	_QUALIFIER: ClassVar[str] =  "DEC"   #: Qualifying symbol of a decoder.
 	_HEADER:    ClassVar[bool] = True    #: The qualifier is written in a row at the top.
 
-	_inputWidth: int   #: Number of bits of the input.
-	_enable:     bool  #: If ``True``, the decoder has an enable input.
+	_inputBits: int   #: Number of bits of the input.
+	_enable:    bool  #: If ``True``, the decoder has an enable input.
 
-	def __init__(self, width: int = 2, *, enable: bool = False) -> None:
+	def __init__(self, bits: int = 2, *, enable: bool = False) -> None:
 		"""
 		Initializes a binary decoder.
 
-		:param width:       Optional, number of bits of the input. Default: ``2``, four outputs.
+		:param bits:        Optional, number of bits of the input. Default: ``2``, four outputs.
 		:param enable:      Optional, if ``True``, the decoder has an enable input. Default: ``False``.
-		:raises ValueError: If parameter 'width' is None.
-		:raises TypeError:  If parameter 'width' is not of type :class:`int`.
-		:raises ValueError: If parameter 'width' is out of range 1..8.
+		:raises ValueError: If parameter 'bits' is None.
+		:raises TypeError:  If parameter 'bits' is not of type :class:`int`.
+		:raises ValueError: If parameter 'bits' is out of range 1..8.
 		:raises TypeError:  If parameter 'enable' is not of type :class:`bool`.
 		"""
 		super().__init__()
 
-		if width is None:
-			raise ValueError("Parameter 'width' is None.")
-		elif not isinstance(width, int) or isinstance(width, bool):
-			ex = TypeError("Parameter 'width' is not of type 'int'.")
-			ex.add_note(f"Got type '{getFullyQualifiedName(width)}'.")
+		if bits is None:
+			raise ValueError("Parameter 'bits' is None.")
+		elif not isinstance(bits, int) or isinstance(bits, bool):
+			ex = TypeError("Parameter 'bits' is not of type 'int'.")
+			ex.add_note(f"Got type '{getFullyQualifiedName(bits)}'.")
 			raise ex
-		elif not 1 <= width <= 8:
-			ex = ValueError("Parameter 'width' is out of range 1..8.")
-			ex.add_note(f"Got value '{width}'.")
+		elif not 1 <= bits <= 8:
+			ex = ValueError("Parameter 'bits' is out of range 1..8.")
+			ex.add_note(f"Got value '{bits}'.")
 			raise ex
 
 		if not isinstance(enable, bool):
@@ -724,14 +724,14 @@ class Decoder(BlockSymbol):
 			ex.add_note(f"Got type '{getFullyQualifiedName(enable)}'.")
 			raise ex
 
-		self._inputWidth = width
-		self._enable =     enable
+		self._inputBits = bits
+		self._enable =    enable
 
-		outputs = 2 ** width
+		outputs = 2 ** bits
 		west =    2 if enable else 1
 		self._Arrange(west, outputs, 0, 0, 30.0)
 		offset = self._Offset(PortSide.West, 0, west)
-		SymbolPort("a", PortDirection.In, PortSide.West, offset, width=None if width == 1 else width, parent=self)
+		SymbolPort("a", PortDirection.In, PortSide.West, offset, bits=None if bits == 1 else bits, parent=self)
 		if enable:
 			offset = self._Offset(PortSide.West, 1, west)
 			SymbolPort("en", PortDirection.In, PortSide.West, offset, kind=PortKind.Enable, label="EN", parent=self)
@@ -741,13 +741,13 @@ class Decoder(BlockSymbol):
 			SymbolPort(f"y{index}", PortDirection.Out, PortSide.East, offset, label=str(index), parent=self)
 
 	@readonly
-	def InputWidth(self) -> int:
+	def InputBits(self) -> int:
 		"""
-		Read-only property to access the number of bits of the input (:attr:`_inputWidth`).
+		Read-only property to access the number of bits of the input (:attr:`_inputBits`).
 
-		:returns: The bit width; the decoder has ``2 ** width`` outputs.
+		:returns: The number of bits; the decoder has ``2 ** bits`` outputs.
 		"""
-		return self._inputWidth
+		return self._inputBits
 
 	@readonly
 	def HasEnable(self) -> bool:
@@ -798,13 +798,13 @@ class Encoder(BlockSymbol):
 			SymbolPort(f"i{index}", PortDirection.In, PortSide.West, offset, label=str(index), parent=self)
 
 		offset = self._Offset(PortSide.East, 0, 2)
-		width =  None if inputs == 2 else self.OutputWidth
-		SymbolPort("y", PortDirection.Out, PortSide.East, offset, width=width, parent=self)
+		bits =   None if inputs == 2 else self.OutputBits
+		SymbolPort("y", PortDirection.Out, PortSide.East, offset, bits=bits, parent=self)
 		offset = self._Offset(PortSide.East, 1, 2)
 		SymbolPort("valid", PortDirection.Out, PortSide.East, offset, kind=PortKind.Status, label="V", parent=self)
 
 	@readonly
-	def OutputWidth(self) -> int:
+	def OutputBits(self) -> int:
 		"""
 		Read-only property to return the number of bits of output ``y``.
 

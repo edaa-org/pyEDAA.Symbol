@@ -53,26 +53,26 @@ class Memory(BlockSymbol):
 	"""
 	Abstract base-class of memories: a number of words of a number of bits.
 
-	A derived class lists its ports per side in :meth:`_West` and :meth:`_East`: name, kind, width and label.
+	A derived class lists its ports per side in :meth:`_West` and :meth:`_East`: name, kind, bits and label.
 	"""
 
 	_depth:     int  #: Number of words.
 	_HEADER: ClassVar[bool] = True  #: The qualifier and the organization are written in a row at the top.
 
-	_dataWidth: int  #: Number of bits of a word.
+	_dataBits: int  #: Number of bits of a word.
 
-	def __init__(self, depth: int, dataWidth: int) -> None:
+	def __init__(self, depth: int, dataBits: int) -> None:
 		"""
 		Initializes a memory.
 
 		:param depth:       Number of words.
-		:param dataWidth:   Number of bits of a word.
+		:param dataBits:    Number of bits of a word.
 		:raises ValueError: If parameter 'depth' is None.
 		:raises TypeError:  If parameter 'depth' is not of type :class:`int`.
 		:raises ValueError: If parameter 'depth' is less than 2.
-		:raises ValueError: If parameter 'dataWidth' is None.
-		:raises TypeError:  If parameter 'dataWidth' is not of type :class:`int`.
-		:raises ValueError: If parameter 'dataWidth' isn't positive.
+		:raises ValueError: If parameter 'dataBits' is None.
+		:raises TypeError:  If parameter 'dataBits' is not of type :class:`int`.
+		:raises ValueError: If parameter 'dataBits' isn't positive.
 		"""
 		super().__init__()
 
@@ -87,46 +87,46 @@ class Memory(BlockSymbol):
 			ex.add_note(f"Got value '{depth}'.")
 			raise ex
 
-		if dataWidth is None:
-			raise ValueError("Parameter 'dataWidth' is None.")
-		elif not isinstance(dataWidth, int) or isinstance(dataWidth, bool):
-			ex = TypeError("Parameter 'dataWidth' is not of type 'int'.")
-			ex.add_note(f"Got type '{getFullyQualifiedName(dataWidth)}'.")
+		if dataBits is None:
+			raise ValueError("Parameter 'dataBits' is None.")
+		elif not isinstance(dataBits, int) or isinstance(dataBits, bool):
+			ex = TypeError("Parameter 'dataBits' is not of type 'int'.")
+			ex.add_note(f"Got type '{getFullyQualifiedName(dataBits)}'.")
 			raise ex
-		elif dataWidth < 1:
-			ex = ValueError("Parameter 'dataWidth' isn't positive.")
-			ex.add_note(f"Got value '{dataWidth}'.")
+		elif dataBits < 1:
+			ex = ValueError("Parameter 'dataBits' isn't positive.")
+			ex.add_note(f"Got value '{dataBits}'.")
 			raise ex
 
-		self._depth =     depth
-		self._dataWidth = dataWidth
+		self._depth =    depth
+		self._dataBits = dataBits
 
 	def _Build(self) -> None:
 		"""Arrange the block for the ports of :meth:`_West` and :meth:`_East` and add them."""
-		west =  self._West()
-		east =  self._East()
-		width = max(48.0, len(self.Qualifier) * 7.0 + 12.0)
-		self._Arrange(len(west), len(east), 0, 0, width)
+		west =      self._West()
+		east =      self._East()
+		bodyWidth = max(48.0, len(self.Qualifier) * 7.0 + 12.0)
+		self._Arrange(len(west), len(east), 0, 0, bodyWidth)
 		for side, direction, ports in ((PortSide.West, PortDirection.In, west), (PortSide.East, PortDirection.Out, east)):
 			for index, (name, kind, bits, label) in enumerate(ports):
 				offset = self._Offset(side, index, len(ports))
-				SymbolPort(name, direction, side, offset, kind=kind, width=bits, label=label, parent=self)
+				SymbolPort(name, direction, side, offset, kind=kind, bits=bits, label=label, parent=self)
 
 	@abstractmethod
 	def _West(self) -> list[tuple[str, PortKind, Nullable[int], str]]:
 		"""
-		Return the input ports: name, kind, width and label.
+		Return the input ports: name, kind, bits and label.
 
 		:returns: The ports from top to bottom; the clock is the last one.
 		"""
 
 	def _East(self) -> list[tuple[str, PortKind, Nullable[int], str]]:
 		"""
-		Return the output ports: name, kind, width and label.
+		Return the output ports: name, kind, bits and label.
 
 		:returns: The ports from top to bottom.
 		"""
-		return [("q", PortKind.Data, self._dataWidth, "Q")]
+		return [("q", PortKind.Data, self._dataBits, "Q")]
 
 	@readonly
 	def Depth(self) -> int:
@@ -138,16 +138,16 @@ class Memory(BlockSymbol):
 		return self._depth
 
 	@readonly
-	def DataWidth(self) -> int:
+	def DataBits(self) -> int:
 		"""
-		Read-only property to access the number of bits of a word (:attr:`_dataWidth`).
+		Read-only property to access the number of bits of a word (:attr:`_dataBits`).
 
-		:returns: The word width.
+		:returns: The number of bits of a word.
 		"""
-		return self._dataWidth
+		return self._dataBits
 
 	@readonly
-	def AddressWidth(self) -> int:
+	def AddressBits(self) -> int:
 		"""
 		Read-only property to return the number of bits of an address.
 
@@ -160,9 +160,9 @@ class Memory(BlockSymbol):
 		"""
 		Read-only property to return the memory's kind and organization as the qualifying symbol.
 
-		:returns: The class' qualifier, the depth and the word width, e.g. ``RAM 256×8``.
+		:returns: The class' qualifier, the depth and the number of bits of a word, e.g. ``RAM 256×8``.
 		"""
-		return f"{self._QUALIFIER} {self._depth}×{self._dataWidth}"
+		return f"{self._QUALIFIER} {self._depth}×{self._dataBits}"
 
 
 @export
@@ -171,20 +171,20 @@ class RAM(Memory):
 
 	_QUALIFIER: ClassVar[str] = "RAM"  #: Qualifying symbol of a RAM, followed by the organization.
 
-	def __init__(self, depth: int = 256, dataWidth: int = 8) -> None:
+	def __init__(self, depth: int = 256, dataBits: int = 8) -> None:
 		"""
 		Initializes a single-port RAM.
 
 		:param depth:       Optional, number of words. Default: ``256``.
-		:param dataWidth:   Optional, number of bits of a word. Default: ``8``.
+		:param dataBits:    Optional, number of bits of a word. Default: ``8``.
 		:raises ValueError: If parameter 'depth' is None.
 		:raises TypeError:  If parameter 'depth' is not of type :class:`int`.
 		:raises ValueError: If parameter 'depth' is less than 2.
-		:raises ValueError: If parameter 'dataWidth' is None.
-		:raises TypeError:  If parameter 'dataWidth' is not of type :class:`int`.
-		:raises ValueError: If parameter 'dataWidth' isn't positive.
+		:raises ValueError: If parameter 'dataBits' is None.
+		:raises TypeError:  If parameter 'dataBits' is not of type :class:`int`.
+		:raises ValueError: If parameter 'dataBits' isn't positive.
 		"""
-		super().__init__(depth, dataWidth)
+		super().__init__(depth, dataBits)
 		self._Build()
 
 	def _West(self) -> list[tuple[str, PortKind, Nullable[int], str]]:
@@ -194,8 +194,8 @@ class RAM(Memory):
 		:returns: The ports from top to bottom.
 		"""
 		return [
-			("addr", PortKind.Address,     self.AddressWidth, "A"),
-			("d",    PortKind.Data,        self._dataWidth,   "D"),
+			("addr", PortKind.Address,     self.AddressBits, "A"),
+			("d",    PortKind.Data,        self._dataBits,   "D"),
 			("we",   PortKind.WriteEnable, None,              "WE"),
 			("clk",  PortKind.Clock,       None,              "")
 		]
@@ -210,20 +210,20 @@ class DualPortRAM(Memory):
 
 	_QUALIFIER: ClassVar[str] = "RAM"  #: Qualifying symbol of a RAM, followed by the organization.
 
-	def __init__(self, depth: int = 256, dataWidth: int = 8) -> None:
+	def __init__(self, depth: int = 256, dataBits: int = 8) -> None:
 		"""
 		Initializes a simple dual-port RAM.
 
 		:param depth:       Optional, number of words. Default: ``256``.
-		:param dataWidth:   Optional, number of bits of a word. Default: ``8``.
+		:param dataBits:    Optional, number of bits of a word. Default: ``8``.
 		:raises ValueError: If parameter 'depth' is None.
 		:raises TypeError:  If parameter 'depth' is not of type :class:`int`.
 		:raises ValueError: If parameter 'depth' is less than 2.
-		:raises ValueError: If parameter 'dataWidth' is None.
-		:raises TypeError:  If parameter 'dataWidth' is not of type :class:`int`.
-		:raises ValueError: If parameter 'dataWidth' isn't positive.
+		:raises ValueError: If parameter 'dataBits' is None.
+		:raises TypeError:  If parameter 'dataBits' is not of type :class:`int`.
+		:raises ValueError: If parameter 'dataBits' isn't positive.
 		"""
-		super().__init__(depth, dataWidth)
+		super().__init__(depth, dataBits)
 		self._Build()
 
 	def _West(self) -> list[tuple[str, PortKind, Nullable[int], str]]:
@@ -233,10 +233,10 @@ class DualPortRAM(Memory):
 		:returns: The ports from top to bottom.
 		"""
 		return [
-			("waddr", PortKind.Address,     self.AddressWidth, "WA"),
-			("d",     PortKind.Data,        self._dataWidth,   "D"),
+			("waddr", PortKind.Address,     self.AddressBits, "WA"),
+			("d",     PortKind.Data,        self._dataBits,   "D"),
 			("we",    PortKind.WriteEnable, None,              "WE"),
-			("raddr", PortKind.Address,     self.AddressWidth, "RA"),
+			("raddr", PortKind.Address,     self.AddressBits, "RA"),
 			("clk",   PortKind.Clock,       None,              "")
 		]
 
@@ -247,20 +247,20 @@ class ROM(Memory):
 
 	_QUALIFIER: ClassVar[str] = "ROM"  #: Qualifying symbol of a ROM, followed by the organization.
 
-	def __init__(self, depth: int = 256, dataWidth: int = 8) -> None:
+	def __init__(self, depth: int = 256, dataBits: int = 8) -> None:
 		"""
 		Initializes a synchronous ROM.
 
 		:param depth:       Optional, number of words. Default: ``256``.
-		:param dataWidth:   Optional, number of bits of a word. Default: ``8``.
+		:param dataBits:    Optional, number of bits of a word. Default: ``8``.
 		:raises ValueError: If parameter 'depth' is None.
 		:raises TypeError:  If parameter 'depth' is not of type :class:`int`.
 		:raises ValueError: If parameter 'depth' is less than 2.
-		:raises ValueError: If parameter 'dataWidth' is None.
-		:raises TypeError:  If parameter 'dataWidth' is not of type :class:`int`.
-		:raises ValueError: If parameter 'dataWidth' isn't positive.
+		:raises ValueError: If parameter 'dataBits' is None.
+		:raises TypeError:  If parameter 'dataBits' is not of type :class:`int`.
+		:raises ValueError: If parameter 'dataBits' isn't positive.
 		"""
-		super().__init__(depth, dataWidth)
+		super().__init__(depth, dataBits)
 		self._Build()
 
 	def _West(self) -> list[tuple[str, PortKind, Nullable[int], str]]:
@@ -270,7 +270,7 @@ class ROM(Memory):
 		:returns: The ports from top to bottom.
 		"""
 		return [
-			("addr", PortKind.Address, self.AddressWidth, "A"),
+			("addr", PortKind.Address, self.AddressBits, "A"),
 			("clk",  PortKind.Clock,   None,              "")
 		]
 
@@ -284,20 +284,20 @@ class FIFO(Memory):
 
 	_QUALIFIER: ClassVar[str] = "FIFO"  #: Qualifying symbol of a FIFO, followed by the organization.
 
-	def __init__(self, depth: int = 16, dataWidth: int = 8) -> None:
+	def __init__(self, depth: int = 16, dataBits: int = 8) -> None:
 		"""
 		Initializes a synchronous FIFO.
 
 		:param depth:       Optional, number of words. Default: ``16``.
-		:param dataWidth:   Optional, number of bits of a word. Default: ``8``.
+		:param dataBits:    Optional, number of bits of a word. Default: ``8``.
 		:raises ValueError: If parameter 'depth' is None.
 		:raises TypeError:  If parameter 'depth' is not of type :class:`int`.
 		:raises ValueError: If parameter 'depth' is less than 2.
-		:raises ValueError: If parameter 'dataWidth' is None.
-		:raises TypeError:  If parameter 'dataWidth' is not of type :class:`int`.
-		:raises ValueError: If parameter 'dataWidth' isn't positive.
+		:raises ValueError: If parameter 'dataBits' is None.
+		:raises TypeError:  If parameter 'dataBits' is not of type :class:`int`.
+		:raises ValueError: If parameter 'dataBits' isn't positive.
 		"""
-		super().__init__(depth, dataWidth)
+		super().__init__(depth, dataBits)
 		self._Build()
 
 	def _West(self) -> list[tuple[str, PortKind, Nullable[int], str]]:
@@ -307,7 +307,7 @@ class FIFO(Memory):
 		:returns: The ports from top to bottom.
 		"""
 		return [
-			("d",   PortKind.Data,        self._dataWidth, "D"),
+			("d",   PortKind.Data,        self._dataBits, "D"),
 			("wr",  PortKind.WriteEnable, None,            "WR"),
 			("rd",  PortKind.ReadEnable,  None,            "RD"),
 			("clk", PortKind.Clock,       None,            "")
@@ -320,7 +320,7 @@ class FIFO(Memory):
 		:returns: The ports from top to bottom.
 		"""
 		return [
-			("q",     PortKind.Data,   self._dataWidth, "Q"),
+			("q",     PortKind.Data,   self._dataBits, "Q"),
 			("full",  PortKind.Status, None,            "FULL"),
 			("empty", PortKind.Status, None,            "EMPTY")
 		]
@@ -337,24 +337,24 @@ class RegisterFile(Memory):
 
 	_readPorts: int  #: Number of read ports.
 
-	def __init__(self, depth: int = 32, dataWidth: int = 32, *, readPorts: int = 2) -> None:
+	def __init__(self, depth: int = 32, dataBits: int = 32, *, readPorts: int = 2) -> None:
 		"""
 		Initializes a register file.
 
 		:param depth:       Optional, number of registers. Default: ``32``.
-		:param dataWidth:   Optional, number of bits of a register. Default: ``32``.
+		:param dataBits:    Optional, number of bits of a register. Default: ``32``.
 		:param readPorts:   Optional, number of read ports. Default: ``2``.
 		:raises ValueError: If parameter 'depth' is None.
 		:raises TypeError:  If parameter 'depth' is not of type :class:`int`.
 		:raises ValueError: If parameter 'depth' is less than 2.
-		:raises ValueError: If parameter 'dataWidth' is None.
-		:raises TypeError:  If parameter 'dataWidth' is not of type :class:`int`.
-		:raises ValueError: If parameter 'dataWidth' isn't positive.
+		:raises ValueError: If parameter 'dataBits' is None.
+		:raises TypeError:  If parameter 'dataBits' is not of type :class:`int`.
+		:raises ValueError: If parameter 'dataBits' isn't positive.
 		:raises ValueError: If parameter 'readPorts' is None.
 		:raises TypeError:  If parameter 'readPorts' is not of type :class:`int`.
 		:raises ValueError: If parameter 'readPorts' isn't positive.
 		"""
-		super().__init__(depth, dataWidth)
+		super().__init__(depth, dataBits)
 
 		if readPorts is None:
 			raise ValueError("Parameter 'readPorts' is None.")
@@ -386,12 +386,12 @@ class RegisterFile(Memory):
 		:returns: The ports from top to bottom.
 		"""
 		ports = [
-			("wa", PortKind.Address,     self.AddressWidth, "WA"),
-			("wd", PortKind.Data,        self._dataWidth,   "WD"),
+			("wa", PortKind.Address,     self.AddressBits, "WA"),
+			("wd", PortKind.Data,        self._dataBits,   "WD"),
 			("we", PortKind.WriteEnable, None,              "WE")
 		]
 		for index in range(self._readPorts):
-			ports.append((f"ra{index}", PortKind.Address, self.AddressWidth, f"RA{index}"))
+			ports.append((f"ra{index}", PortKind.Address, self.AddressBits, f"RA{index}"))
 
 		ports.append(("clk", PortKind.Clock, None, ""))
 		return ports
@@ -402,4 +402,4 @@ class RegisterFile(Memory):
 
 		:returns: The ports from top to bottom.
 		"""
-		return [(f"rd{index}", PortKind.Data, self._dataWidth, f"RD{index}") for index in range(self._readPorts)]
+		return [(f"rd{index}", PortKind.Data, self._dataBits, f"RD{index}") for index in range(self._readPorts)]
