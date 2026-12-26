@@ -135,5 +135,6 @@ The symbols are grouped in modules:
 
 A symbol drawn as a rectangle with a qualifying symbol, like a flip-flop, is a
 :class:`~pyEDAA.Symbol.BlockSymbol`. :data:`pyEDAA.Symbol.Yosys.YOSYS_CELLS` maps the internal cells of Yosys, e.g.
-``$adff``, to the symbol classes.
+``$adff``, to the symbol classes, and :data:`pyEDAA.Symbol.Yosys.YOSYS_BITS_PARAMETERS` names the cell parameter giving
+the symbol's number of bits (``WIDTH`` or ``Y_WIDTH``).
 

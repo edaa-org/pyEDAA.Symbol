@@ -27,7 +27,8 @@ Version 0.x (2026)
      :class:`~pyTooling.Cartesian2D.Groups.Group2D` with its leads, bubbles, clock wedges, bus slashes and labels.
    * Catalogue: gates, tristate buffers, multiplexers and demultiplexers (:mod:`~pyEDAA.Symbol.Combinational`),
      flip-flops, latches and registers (:mod:`~pyEDAA.Symbol.Sequential`), and the symbols of Yosys' internal cells
-     (:data:`~pyEDAA.Symbol.Yosys.YOSYS_CELLS`).
+     (:data:`~pyEDAA.Symbol.Yosys.YOSYS_CELLS`), with the cell parameter giving the number of bits
+     (:data:`~pyEDAA.Symbol.Yosys.YOSYS_BITS_PARAMETERS`).
    * Layout (:ref:`LAYOUT`): :class:`~pyEDAA.Symbol.Layout.LayoutAdapter`, whose methods are the callbacks of
      :class:`~pyTooling.Graph.Layout.Layered.LayeredLayout`, and :class:`~pyEDAA.Symbol.Layout.SymbolCanvasBuilder`,
      which draws the laid out symbols in a style.

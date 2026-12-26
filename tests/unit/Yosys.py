@@ -30,7 +30,7 @@
 #
 """Unit tests of :mod:`pyEDAA.Symbol.Yosys`."""
 from pyEDAA.Symbol       import Symbol
-from pyEDAA.Symbol.Yosys import YOSYS_CELLS
+from pyEDAA.Symbol.Yosys import YOSYS_CELLS, YOSYS_BITS_PARAMETERS
 
 from tests.unit          import SymbolTestcase
 
@@ -47,3 +47,15 @@ class Yosys(SymbolTestcase):
 			with self.subTest(cell=cell):
 				self.assertTrue(cell.startswith("$"))
 				self.assertTrue(issubclass(cls, Symbol))
+
+	def test_BitsParameters(self) -> None:
+		for cell, parameter in YOSYS_BITS_PARAMETERS.items():
+			with self.subTest(cell=cell):
+				self.assertIn(cell, YOSYS_CELLS)
+				self.assertIn(parameter, ("WIDTH", "Y_WIDTH"))
+
+	def test_BitsParameters_GateLevel(self) -> None:
+		for cell in YOSYS_CELLS:
+			if cell.startswith("$_"):
+				with self.subTest(cell=cell):
+					self.assertNotIn(cell, YOSYS_BITS_PARAMETERS)
