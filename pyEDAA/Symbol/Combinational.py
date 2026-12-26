@@ -29,7 +29,7 @@
 # ==================================================================================================================== #
 #
 """
-Combinational symbols: logic gates, tristate and bidirectional buffers, multiplexers and demultiplexers.
+Combinational symbols: logic gates, buffers, multiplexers, demultiplexers, decoders and encoders.
 
 A gate's class names its logic function (:class:`AndGate`, :class:`NorGate`, ...), its parameters the number of
 inputs, the inverted inputs and the number of bits. The shape comes from the drawing style: the distinctive shapes of
@@ -48,7 +48,7 @@ from pyTooling.MetaClasses  import abstractclass
 from pyTooling.Cartesian2D  import Element2D, BoundingBox2D
 from pyTooling.Graph.Layout import PortSide
 
-from pyEDAA.Symbol          import PortDirection, PortKind, Symbol, SymbolPort
+from pyEDAA.Symbol          import PortDirection, PortKind, Symbol, SymbolPort, BlockSymbol
 
 if TYPE_CHECKING:
 	from pyEDAA.Symbol.Style  import Style
@@ -679,3 +679,134 @@ class Demultiplexer(MultiplexerBase):
 		:returns:     The shapes of :meth:`Style.DrawDemultiplexer <pyEDAA.Symbol.Style.Style.DrawDemultiplexer>`.
 		"""
 		return style.DrawDemultiplexer(self)
+
+
+@export
+class Decoder(BlockSymbol):
+	"""
+	A binary decoder: input ``a`` of ``n`` bits, optional enable ``en``, outputs ``y0`` ... ``y(2^n - 1)``.
+
+	Output ``y<k>`` is active, if ``a`` equals ``k`` (and the decoder is enabled).
+	"""
+
+	_QUALIFIER: ClassVar[str] =  "DEC"   #: Qualifying symbol of a decoder.
+	_HEADER:    ClassVar[bool] = True    #: The qualifier is written in a row at the top.
+
+	_inputBits: int   #: Number of bits of the input.
+	_enable:    bool  #: If ``True``, the decoder has an enable input.
+
+	def __init__(self, bits: int = 2, *, enable: bool = False) -> None:
+		"""
+		Initializes a binary decoder.
+
+		:param bits:        Optional, number of bits of the input. Default: ``2``, four outputs.
+		:param enable:      Optional, if ``True``, the decoder has an enable input. Default: ``False``.
+		:raises ValueError: If parameter 'bits' is None.
+		:raises TypeError:  If parameter 'bits' is not of type :class:`int`.
+		:raises ValueError: If parameter 'bits' is out of range 1..8.
+		:raises TypeError:  If parameter 'enable' is not of type :class:`bool`.
+		"""
+		if bits is None:
+			raise ValueError("Parameter 'bits' is None.")
+		elif not isinstance(bits, int) or isinstance(bits, bool):
+			ex = TypeError("Parameter 'bits' is not of type 'int'.")
+			ex.add_note(f"Got type '{getFullyQualifiedName(bits)}'.")
+			raise ex
+		elif not 1 <= bits <= 8:
+			ex = ValueError("Parameter 'bits' is out of range 1..8.")
+			ex.add_note(f"Got value '{bits}'.")
+			raise ex
+
+		if not isinstance(enable, bool):
+			ex = TypeError("Parameter 'enable' is not of type 'bool'.")
+			ex.add_note(f"Got type '{getFullyQualifiedName(enable)}'.")
+			raise ex
+
+		outputs = 2 ** bits
+		west =    2 if enable else 1
+		super().__init__(west, outputs, 0, 0, 30.0)
+
+		self._inputBits = bits
+		self._enable =    enable
+
+		offset = self._Offset(PortSide.West, 0, west)
+		SymbolPort("a", PortDirection.In, PortSide.West, offset, bits=None if bits == 1 else bits, parent=self)
+		if enable:
+			offset = self._Offset(PortSide.West, 1, west)
+			SymbolPort("en", PortDirection.In, PortSide.West, offset, kind=PortKind.Enable, label="EN", parent=self)
+
+		for index in range(outputs):
+			offset = self._Offset(PortSide.East, index, outputs)
+			SymbolPort(f"y{index}", PortDirection.Out, PortSide.East, offset, label=str(index), parent=self)
+
+	@readonly
+	def InputBits(self) -> int:
+		"""
+		Read-only property to access the number of bits of the input (:attr:`_inputBits`).
+
+		:returns: The number of bits; the decoder has ``2 ** bits`` outputs.
+		"""
+		return self._inputBits
+
+	@readonly
+	def HasEnable(self) -> bool:
+		"""
+		Read-only property to access, if the decoder has an enable input (:attr:`_enable`).
+
+		:returns: ``True``, if port ``en`` exists.
+		"""
+		return self._enable
+
+
+@export
+class Encoder(BlockSymbol):
+	"""
+	A priority encoder: inputs ``i0`` ... ``i(n - 1)``, output ``y`` of ``ceil(log2(n))`` bits, and output ``valid``.
+
+	Output ``y`` is the index of the highest active input; ``valid`` is active, if any input is active.
+	"""
+
+	_QUALIFIER: ClassVar[str] =  "ENC"   #: Qualifying symbol of an encoder.
+	_HEADER:    ClassVar[bool] = True    #: The qualifier is written in a row at the top.
+
+	def __init__(self, inputs: int = 4) -> None:
+		"""
+		Initializes a priority encoder.
+
+		:param inputs:      Optional, number of inputs. Default: ``4``.
+		:raises ValueError: If parameter 'inputs' is None.
+		:raises TypeError:  If parameter 'inputs' is not of type :class:`int`.
+		:raises ValueError: If parameter 'inputs' is less than 2.
+		"""
+		if inputs is None:
+			raise ValueError("Parameter 'inputs' is None.")
+		elif not isinstance(inputs, int) or isinstance(inputs, bool):
+			ex = TypeError("Parameter 'inputs' is not of type 'int'.")
+			ex.add_note(f"Got type '{getFullyQualifiedName(inputs)}'.")
+			raise ex
+		elif inputs < 2:
+			ex = ValueError("Parameter 'inputs' is less than 2.")
+			ex.add_note(f"Got value '{inputs}'.")
+			raise ex
+
+		super().__init__(inputs, 2, 0, 0, 30.0)
+
+		for index in range(inputs):
+			offset = self._Offset(PortSide.West, index, inputs)
+			SymbolPort(f"i{index}", PortDirection.In, PortSide.West, offset, label=str(index), parent=self)
+
+		offset = self._Offset(PortSide.East, 0, 2)
+		bits =   None if inputs == 2 else self.OutputBits
+		SymbolPort("y", PortDirection.Out, PortSide.East, offset, bits=bits, parent=self)
+		offset = self._Offset(PortSide.East, 1, 2)
+		SymbolPort("valid", PortDirection.Out, PortSide.East, offset, kind=PortKind.Valid, label="V", parent=self)
+
+	@readonly
+	def OutputBits(self) -> int:
+		"""
+		Read-only property to return the number of bits of output ``y``.
+
+		:returns: ``ceil(log2(n))`` for ``n`` inputs (:attr:`InputCount <pyEDAA.Symbol.Symbol.InputCount>`); the output
+		          of two inputs is a single-bit pin.
+		"""
+		return max(1, ceil(log2(len(self._inputPorts))))

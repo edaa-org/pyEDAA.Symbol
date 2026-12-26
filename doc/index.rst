@@ -49,7 +49,8 @@ Features
 * :ref:`Symbols <SYMBOL>`: a box, ports on the box' sides and a body, computed from the symbol's parameters.
 * :ref:`Drawing styles <STYLE>`: the distinctive shapes of IEEE Std 91 and the rectangular shapes of IEC 60617-12; the
   style is chosen when drawing, so one layout can be drawn in both.
-* Catalogue: :ref:`combinational <COMBINATIONAL>` and :ref:`sequential <SEQUENTIAL>` symbols.
+* Catalogue: :ref:`combinational <COMBINATIONAL>`, :ref:`sequential <SEQUENTIAL>`, :ref:`arithmetic <ARITHMETIC>` and
+  :ref:`memory <MEMORY>` symbols.
 * :ref:`Layout <LAYOUT>`: adapters for :class:`~pyTooling.Graph.Layout.Layered.LayeredLayout` and a canvas builder
   drawing the symbols in a style.
 
@@ -123,6 +124,8 @@ The accompanying documentation is licensed under :ref:`Creative Commons - Attrib
    Symbols/Styles
    Symbols/Combinational
    Symbols/Sequential
+   Symbols/Arithmetic
+   Symbols/Memory
    Symbols/Layout
 
 .. raw:: latex

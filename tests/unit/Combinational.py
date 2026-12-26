@@ -35,7 +35,7 @@ from pyTooling.Graph.Layout      import PortSide
 from pyEDAA.Symbol               import PortDirection, PortKind
 from pyEDAA.Symbol.Combinational import LogicFunction, Gate, AndGate, NandGate, OrGate, NorGate, XorGate, XnorGate, \
                                         Buffer, Inverter, TristateBuffer, BidirectionalBuffer, MultiplexerBase, \
-                                        Multiplexer, Demultiplexer
+                                        Multiplexer, Demultiplexer, Decoder, Encoder
 
 from tests.unit                  import SymbolTestcase
 
@@ -260,3 +260,34 @@ class Multiplexers(SymbolTestcase):
 						cls(2, bits)
 
 					self.assertEqual(message, str(context.exception))
+
+
+class Coders(SymbolTestcase):
+	def test_Decoder(self) -> None:
+		decoder = Decoder(2, enable=True)
+
+		self.assertPortNames(decoder, "a en y0 y1 y2 y3")
+		self.assertEqual(2, decoder.InputBits)
+		self.assertTrue(decoder.HasEnable)
+		self.assertEqual("DEC", decoder.Qualifier)
+
+	def test_Decoder_Range(self) -> None:
+		with self.assertRaises(ValueError) as context:
+			Decoder(9)
+
+		self.assertEqual("Parameter 'bits' is out of range 1..8.", str(context.exception))
+
+	def test_Encoder(self) -> None:
+		encoder = Encoder(5)
+
+		self.assertPortNames(encoder, "i0 i1 i2 i3 i4 y valid")
+		self.assertEqual(5, encoder.InputCount)
+		self.assertEqual(3, encoder.OutputBits)
+		self.assertEqual(3, encoder["y"].Bits)
+		self.assertIs(PortKind.Valid, encoder["valid"].Kind)
+		self.assertIsNone(encoder["valid"].Bits)
+
+	def test_SingleBitPins(self) -> None:
+		self.assertIsNone(Encoder(2)["y"].Bits)
+		self.assertIsNone(Decoder(1)["a"].Bits)
+		self.assertEqual(2, Decoder(2)["a"].Bits)

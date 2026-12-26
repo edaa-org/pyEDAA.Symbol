@@ -36,9 +36,11 @@ from pyTooling.Cartesian2D.Drawing import Path, Polygon, Rectangle, Text, Circle
 from pyTooling.Graph.Layout        import PortSide
 
 from pyEDAA.Symbol                 import PortDirection, PortKind, SymbolPort, BlockSymbol
+from pyEDAA.Symbol.Arithmetic      import Adder
 from pyEDAA.Symbol.Combinational   import AndGate, OrGate, XorGate, NandGate, BidirectionalBuffer, Multiplexer, \
                                           Demultiplexer
-from pyEDAA.Symbol.Sequential      import DFlipFlop, ResetKind
+from pyEDAA.Symbol.Memory          import RAM
+from pyEDAA.Symbol.Sequential      import DFlipFlop, ResetKind, ShiftRegister, Counter
 from pyEDAA.Symbol.Style           import IEEE91Style, IEC60617Style
 
 from tests.unit                    import SymbolTestcase
@@ -162,6 +164,24 @@ class Drawing(SymbolTestcase):
 				self.assertEqual("CI", style.Label(block, carryIn))
 				self.assertEqual("CO", style.Label(block, carryOut))
 				self.assertEqual("C4", style.Label(block, carryNext))
+
+	def test_Labels_CarryPorts(self) -> None:
+		adder =   Adder(carryIn=True, carryOut=True)
+		counter = Counter(carryOut=True)
+		for style in (IEEE91Style(), IEC60617Style()):
+			with self.subTest(style=style.__class__.__name__):
+				self.assertEqual("CI", style.Label(adder, adder["ci"]))
+				self.assertEqual("CO", style.Label(adder, adder["co"]))
+				self.assertEqual("CO", style.Label(counter, counter["co"]))
+
+	def test_Qualifiers(self) -> None:
+		iec =  IEC60617Style()
+		ieee = IEEE91Style()
+
+		self.assertEqual("Σ", iec.Qualifier(Adder()))
+		self.assertEqual("+", ieee.Qualifier(Adder()))
+		self.assertEqual("SRG4", iec.Qualifier(ShiftRegister(4)))
+		self.assertEqual("RAM 256×8", iec.Qualifier(RAM()))
 
 	def test_SameBoxInEveryStyle(self) -> None:
 		gate = OrGate(3)

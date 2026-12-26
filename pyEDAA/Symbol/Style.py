@@ -57,8 +57,9 @@ from pyTooling.Cartesian2D.Drawing import RGBAColor, Stroke, Fill, Font, LineSeg
 from pyTooling.Graph.Layout        import PortSide
 
 from pyEDAA.Symbol                 import PortDirection, PortKind, Symbol, SymbolPort, BlockSymbol
-from pyEDAA.Symbol.Combinational   import LogicFunction
-from pyEDAA.Symbol.Sequential      import ResetKind, StorageElement
+from pyEDAA.Symbol.Arithmetic      import Adder, Subtractor, Multiplier, Comparator, ALU
+from pyEDAA.Symbol.Combinational   import LogicFunction, Decoder, Encoder
+from pyEDAA.Symbol.Sequential      import ResetKind, StorageElement, Counter, ShiftRegister
 
 __all__ = ["KAPPA"]
 
@@ -725,6 +726,16 @@ class IEC60617Style(Style):
 		LogicFunction.Or:     "≥1",
 		LogicFunction.Xor:    "=1"
 	}  #: Qualifying symbols of the gates, by their logic function.
+	_BLOCK_QUALIFIERS: ClassVar[dict[type, str]] = {
+		Adder:      "Σ",
+		Subtractor: "P-Q",
+		Multiplier: "Π",
+		Comparator: "COMP",
+		ALU:        "ALU",
+		Counter:    "CTR",
+		Decoder:    "X/Y",
+		Encoder:    "X/Y"
+	}  #: Qualifying symbols of block symbols, by class; other blocks keep their qualifier.
 
 	def DrawGate(self, gate: Symbol) -> list[Element2D[float]]:
 		"""
@@ -761,6 +772,25 @@ class IEC60617Style(Style):
 		:returns:             The rectangle and the qualifier.
 		"""
 		return self._Box(demultiplexer._body, "DX", True)
+
+	def Qualifier(self, symbol: BlockSymbol) -> str:
+		"""
+		Return the qualifying symbol of IEC 60617-12 written in a block symbol.
+
+		Adders are ``Σ``, subtractors ``P-Q``, multipliers ``Π``, comparators ``COMP``, counters ``CTR``, decoders and
+		encoders ``X/Y``, shift registers ``SRG`` followed by the number of bits. Other blocks keep their qualifier.
+
+		:param symbol: The block symbol.
+		:returns:      The qualifier.
+		"""
+		if isinstance(symbol, ShiftRegister):
+			return f"SRG{1 if symbol._bits is None else symbol._bits}"
+
+		for cls in type(symbol).__mro__:
+			if cls in self._BLOCK_QUALIFIERS:
+				return self._BLOCK_QUALIFIERS[cls]
+
+		return symbol.Qualifier
 
 	def Label(self, symbol: Symbol, port: SymbolPort) -> Nullable[str]:
 		"""
