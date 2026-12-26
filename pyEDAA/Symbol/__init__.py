@@ -76,23 +76,40 @@ class PortKind(Enum):
 	"""
 	Role of a symbol's port.
 
-	A drawing style decorates a port by its kind: a clock input gets a dynamic input indicator (a wedge). A style may
-	also name a port by its kind, e.g. ``C1`` for a clock in the dependency notation of IEC 60617-12.
+	The kind doesn't repeat the port's direction (:class:`PortDirection`): a carry input and a carry output are both of
+	kind :attr:`Carry`. A drawing style decorates a port by its kind: a clock input gets a dynamic input indicator (a
+	wedge). A style may also name a port by its kind and direction, e.g. ``C1`` for a clock in the dependency notation of
+	IEC 60617-12, or ``CI`` and ``CO`` for a carry input and output.
+
+	A single signal has one of the kinds from :attr:`Data` to :attr:`Error`; an interface, a bundle of signals, has one of
+	:attr:`Stream`, :attr:`ConfigurationBus` and :attr:`MemoryBus`, where an input is the sink or subordinate and an
+	output the source or manager.
 	"""
 
-	Data =        0   #: A data input or output.
-	Clock =       1   #: A clock input; an inverted clock input is triggered by the falling edge.
-	Enable =      2   #: An enable input, e.g. a clock enable or a latch's gate.
-	Select =      3   #: A multiplexer's or demultiplexer's select input.
-	Reset =       4   #: A reset input.
-	Set =         5   #: A set input.
-	Load =        6   #: A load input, e.g. of a counter or a shift register.
-	CarryIn =     7   #: A carry input.
-	CarryOut =    8   #: A carry output.
-	Address =     9   #: An address input of a memory.
-	WriteEnable = 10  #: A write enable input of a memory.
-	ReadEnable =  11  #: A read enable input of a memory.
-	Status =      12  #: A status output, e.g. a FIFO's full or empty flag.
+	Data =             0   #: A data input or output.
+	Clock =            1   #: A clock input; an inverted clock input is triggered by the falling edge.
+	Enable =           2   #: An enable input, e.g. a clock enable or a latch's gate.
+	Select =           3   #: A multiplexer's or demultiplexer's select input.
+	Reset =            4   #: A reset input.
+	Set =              5   #: A set input.
+	Clear =            6   #: A clear input, e.g. of a counter or a FIFO.
+	Load =             7   #: A load input, e.g. of a counter or a shift register.
+	Carry =            8   #: A carry input or output, e.g. of an adder or a counter.
+	Address =          9   #: An address input of a memory.
+	WriteEnable =      10  #: A write enable input of a memory.
+	ReadEnable =       11  #: A read enable input of a memory.
+	Status =           12  #: A status output without a more specific kind, e.g. an ALU's zero flag.
+	Interrupt =        13  #: An interrupt request.
+	Start =            14  #: A start input or output of an operation.
+	Finish =           15  #: A finish input or output of an operation.
+	Busy =             16  #: A busy flag of an operation.
+	Full =             17  #: A full flag, e.g. of a FIFO.
+	Empty =            18  #: An empty flag, e.g. of a FIFO.
+	Valid =            19  #: A valid flag of the data, e.g. of an encoder.
+	Error =            20  #: An error flag.
+	Stream =           21  #: A stream interface, e.g. AXI4-Stream.
+	ConfigurationBus = 22  #: A configuration bus interface, e.g. AXI4-Lite.
+	MemoryBus =        23  #: A memory bus interface, e.g. AXI4.
 
 
 @export

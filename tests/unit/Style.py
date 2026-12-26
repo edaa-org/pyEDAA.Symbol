@@ -29,9 +29,13 @@
 # ==================================================================================================================== #
 #
 """Unit tests of :mod:`pyEDAA.Symbol.Style`."""
+from typing                        import ClassVar
+
 from pyTooling.Cartesian2D.Groups  import Group2D
 from pyTooling.Cartesian2D.Drawing import Path, Polygon, Rectangle, Text, Circle
+from pyTooling.Graph.Layout        import PortSide
 
+from pyEDAA.Symbol                 import PortDirection, PortKind, SymbolPort, BlockSymbol
 from pyEDAA.Symbol.Combinational   import AndGate, OrGate, XorGate, NandGate, BidirectionalBuffer, Multiplexer, \
                                           Demultiplexer
 from pyEDAA.Symbol.Sequential      import DFlipFlop, ResetKind
@@ -144,6 +148,20 @@ class Drawing(SymbolTestcase):
 		self.assertEqual("Q", style.Label(flipflop, flipflop["q"]))
 		self.assertEqual("D", IEEE91Style().Label(flipflop, flipflop["d"]))
 		self.assertEqual("G", style.Label(Multiplexer(), Multiplexer()["sel"]))
+
+	def test_Labels_Carry(self) -> None:
+		class Block(BlockSymbol):
+			_QUALIFIER: ClassVar[str] = "+"  #: Qualifying symbol of an adder.
+
+		block =     Block()
+		carryIn =   SymbolPort("ci", PortDirection.In, PortSide.North, 12, kind=PortKind.Carry, parent=block)
+		carryOut =  SymbolPort("co", PortDirection.Out, PortSide.South, 12, kind=PortKind.Carry, parent=block)
+		carryNext = SymbolPort("c4", PortDirection.Out, PortSide.East, 12, kind=PortKind.Carry, label="C4", parent=block)
+		for style in (IEEE91Style(), IEC60617Style()):
+			with self.subTest(style=style.__class__.__name__):
+				self.assertEqual("CI", style.Label(block, carryIn))
+				self.assertEqual("CO", style.Label(block, carryOut))
+				self.assertEqual("C4", style.Label(block, carryNext))
 
 	def test_SameBoxInEveryStyle(self) -> None:
 		gate = OrGate(3)

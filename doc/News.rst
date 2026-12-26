@@ -17,6 +17,9 @@ Version 0.x (2026)
      10.9 are required.
    * Schematic symbols (:ref:`SYMBOL`): a :class:`~pyEDAA.Symbol.Symbol` computes its box, its body and its ports
      (:class:`~pyEDAA.Symbol.SymbolPort`) from its parameters. Box and ports don't depend on the drawing style.
+   * Port kinds (:class:`~pyEDAA.Symbol.PortKind`): one flat enumeration of signal kinds, flags and interfaces
+     (``Stream``, ``ConfigurationBus``, ``MemoryBus``); the direction is a separate attribute, a ``Carry`` port is
+     labelled ``CI`` or ``CO`` by its direction.
    * Drawing styles (:ref:`STYLE`): :class:`~pyEDAA.Symbol.Style.IEEE91Style` (distinctive shapes of IEEE Std 91) and
      :class:`~pyEDAA.Symbol.Style.IEC60617Style` (rectangular shapes of IEC 60617-12) draw a symbol as a
      :class:`~pyTooling.Cartesian2D.Groups.Group2D` with its leads, bubbles, clock wedges, bus slashes and labels.

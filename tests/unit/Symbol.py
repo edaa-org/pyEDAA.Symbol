@@ -60,6 +60,14 @@ class Ports(Testcase):
 		self.assertIsNone(port.Parent)
 		self.assertEqual("<SymbolPort d[7:0] In West@12>", repr(port))
 
+	def test_Kind(self) -> None:
+		for kind in PortKind:
+			with self.subTest(kind=kind.name):
+				for direction in (PortDirection.In, PortDirection.Out):
+					port = SymbolPort("p", direction, PortSide.West, 0, kind=kind)
+					self.assertIs(kind, port.Kind)
+					self.assertIs(direction, port.Direction)
+
 	def test_Width(self) -> None:
 		for width, isBus, text in (
 			(None, False, "<SymbolPort d In West@0>"),

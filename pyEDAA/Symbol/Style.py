@@ -264,10 +264,15 @@ class Style(metaclass=ExtendedType, slots=True):
 		"""
 		Return the label written next to a port.
 
+		A carry port without a label is named by its direction: ``CI`` for a carry input, ``CO`` for a carry output.
+
 		:param symbol: The symbol.
 		:param port:   The symbol's port.
 		:returns:      The port's label, or ``None`` for no label.
 		"""
+		if port._label is None and port._kind is PortKind.Carry:
+			return "CI" if port._direction is PortDirection.In else "CO"
+
 		return port._label
 
 	def Qualifier(self, symbol: BlockSymbol) -> str:
@@ -763,7 +768,7 @@ class IEC60617Style(Style):
 
 		A flip-flop's clock, or a latch's gate, is ``C1``; its data inputs and its synchronous reset and preset are
 		``1`` followed by their label (``1D``, ``1T``, ``1J``, ``1K``, ``1R``, ``1S``): the inputs controlled by ``C1``.
-		A select input is ``G``. Other ports keep their label.
+		A select input is ``G``. Other ports keep their label of :meth:`Style.Label`.
 
 		:param symbol: The symbol.
 		:param port:   The symbol's port.
@@ -781,4 +786,4 @@ class IEC60617Style(Style):
 		elif port._kind is PortKind.Select:
 			return "G"
 
-		return port._label
+		return super().Label(symbol, port)

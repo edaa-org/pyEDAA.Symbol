@@ -63,6 +63,33 @@ reset, and its decorations are drawn by the style:
    print(flipflop["rst"].Inverted)   # True
 
 
+.. _SYMBOL/Ports/Kinds:
+
+Port kinds
+==========
+
+A port's kind (:class:`~pyEDAA.Symbol.PortKind`) is its role; the direction is a separate attribute, so a carry input
+and a carry output are both of kind ``Carry``. A style names a carry port without a label by its direction: ``CI`` or
+``CO``.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 25 75
+
+   * - Group
+     - Kinds
+   * - Signals
+     - ``Data``, ``Clock``, ``Enable``, ``Select``, ``Reset``, ``Set``, ``Clear``, ``Load``, ``Carry``, ``Address``,
+       ``WriteEnable``, ``ReadEnable``
+   * - Status and handshake flags
+     - ``Status``, ``Interrupt``, ``Start``, ``Finish``, ``Busy``, ``Full``, ``Empty``, ``Valid``, ``Error``
+   * - Interfaces (bundles of signals)
+     - ``Stream`` (e.g. AXI4-Stream), ``ConfigurationBus`` (e.g. AXI4-Lite), ``MemoryBus`` (e.g. AXI4); an input is the
+       sink or subordinate, an output the source or manager.
+
+``Status`` is the kind of a flag without a more specific kind, e.g. an ALU's zero flag.
+
+
 .. _SYMBOL/Families:
 
 Families
