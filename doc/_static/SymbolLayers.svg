@@ -1,0 +1,173 @@
+<svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="792pt" height="182pt" viewBox="-6 -6 792 182">
+	<title>Symbol layers</title>
+	<text x="30" y="18" text-anchor="start" font-family="sans-serif" font-size="8" font-weight="bold" fill="#000000" xml:space="preserve">OrGate - IEEE91Style</text>
+	<polygon points="30,40 86,40 86,88 30,88" fill="none" stroke="#0072bd" stroke-width="0.8" stroke-dasharray="3.2 1.6" />
+	<polygon points="38,40 78,40 78,88 38,88" fill="#77ac30" fill-opacity="0.16" stroke="#77ac30" stroke-width="0.8" stroke-dasharray="0.8 1.6" />
+	<g transform="translate(30,40)">
+		<path d="M 8,0 C 30,0 43.2,10.56 48,24 C 43.2,37.44 30,48 8,48 Q 16.8,24 8,0 Z" fill="#ffffff" stroke="#282828" stroke-width="1.2" />
+		<line x1="0" y1="12" x2="11.3" y2="12" fill="none" stroke="#ed7d31" stroke-width="1.2" />
+		<line x1="0" y1="24" x2="6.4" y2="24" fill="none" stroke="#ed7d31" stroke-width="1.2" />
+		<circle cx="9.4" cy="24" r="3" fill="#ffffff" stroke="#ed7d31" stroke-width="1.2" />
+		<line x1="0" y1="36" x2="11.3" y2="36" fill="none" stroke="#ed7d31" stroke-width="1.2" />
+		<line x1="56" y1="24" x2="48" y2="24" fill="none" stroke="#ed7d31" stroke-width="1.2" />
+		<text x="28" y="-5.6" text-anchor="middle" font-family="sans-serif" font-size="8" fill="#009688" xml:space="preserve">u_or</text>
+	</g>
+	<line x1="30" y1="52" x2="16" y2="52" fill="none" stroke="#7e2f8e" stroke-width="0.9" />
+	<polygon points="13,52 16,50.4 16,53.6" fill="#7e2f8e" stroke="#7e2f8e" stroke-width="0.6" />
+	<line x1="30" y1="64" x2="16" y2="64" fill="none" stroke="#7e2f8e" stroke-width="0.9" />
+	<polygon points="13,64 16,62.4 16,65.6" fill="#7e2f8e" stroke="#7e2f8e" stroke-width="0.6" />
+	<line x1="30" y1="76" x2="16" y2="76" fill="none" stroke="#7e2f8e" stroke-width="0.9" />
+	<polygon points="13,76 16,74.4 16,77.6" fill="#7e2f8e" stroke="#7e2f8e" stroke-width="0.6" />
+	<line x1="86" y1="64" x2="100" y2="64" fill="none" stroke="#7e2f8e" stroke-width="0.9" />
+	<polygon points="103,64 100,65.6 100,62.4" fill="#7e2f8e" stroke="#7e2f8e" stroke-width="0.6" />
+	<polygon points="27.4,49.4 32.6,49.4 32.6,54.6 27.4,54.6" fill="none" stroke="#ffaa00" stroke-width="0.7" />
+	<circle cx="30" cy="52" r="1.4" fill="#cc0000" />
+	<text x="10" y="47.8" text-anchor="end" font-family="sans-serif" font-size="6" fill="#cc0000" xml:space="preserve">i0</text>
+	<polygon points="27.4,61.4 32.6,61.4 32.6,66.6 27.4,66.6" fill="none" stroke="#ffaa00" stroke-width="0.7" />
+	<circle cx="30" cy="64" r="1.4" fill="#cc0000" />
+	<text x="10" y="59.8" text-anchor="end" font-family="sans-serif" font-size="6" fill="#cc0000" xml:space="preserve">i1</text>
+	<polygon points="27.4,73.4 32.6,73.4 32.6,78.6 27.4,78.6" fill="none" stroke="#ffaa00" stroke-width="0.7" />
+	<circle cx="30" cy="76" r="1.4" fill="#cc0000" />
+	<text x="10" y="71.8" text-anchor="end" font-family="sans-serif" font-size="6" fill="#cc0000" xml:space="preserve">i2</text>
+	<polygon points="83.4,61.4 88.6,61.4 88.6,66.6 83.4,66.6" fill="none" stroke="#ffaa00" stroke-width="0.7" />
+	<circle cx="86" cy="64" r="1.4" fill="#cc0000" />
+	<text x="106" y="59.8" text-anchor="start" font-family="sans-serif" font-size="6" fill="#cc0000" xml:space="preserve">y</text>
+	<text x="165" y="18" text-anchor="start" font-family="sans-serif" font-size="8" font-weight="bold" fill="#000000" xml:space="preserve">DFlipFlop - IEEE91Style</text>
+	<polygon points="165,40 217,40 217,108 165,108" fill="none" stroke="#0072bd" stroke-width="0.8" stroke-dasharray="3.2 1.6" />
+	<polygon points="173,40 209,40 209,100 173,100" fill="#77ac30" fill-opacity="0.16" stroke="#77ac30" stroke-width="0.8" stroke-dasharray="0.8 1.6" />
+	<g transform="translate(165,40)">
+		<polygon points="8,0 44,0 44,60 8,60" fill="#ffffff" stroke="#282828" stroke-width="1.2" />
+		<line x1="0" y1="12" x2="8" y2="12" fill="none" stroke="#ed7d31" stroke-width="1.2" />
+		<line x1="1.5" y1="14.5" x2="6.5" y2="9.5" fill="none" stroke="#ed7d31" stroke-width="1.2" />
+		<text x="10" y="14.4" text-anchor="start" font-family="sans-serif" font-size="8" fill="#009688" xml:space="preserve">D</text>
+		<line x1="0" y1="24" x2="8" y2="24" fill="none" stroke="#ed7d31" stroke-width="1.2" />
+		<text x="10" y="26.4" text-anchor="start" font-family="sans-serif" font-size="8" fill="#009688" xml:space="preserve">EN</text>
+		<line x1="0" y1="36" x2="8" y2="36" fill="none" stroke="#ed7d31" stroke-width="1.2" />
+		<path d="M 8,31 L 13.5,36 L 8,41" fill="none" stroke="#ed7d31" stroke-width="1.2" />
+		<line x1="52" y1="12" x2="44" y2="12" fill="none" stroke="#ed7d31" stroke-width="1.2" />
+		<line x1="45.5" y1="14.5" x2="50.5" y2="9.5" fill="none" stroke="#ed7d31" stroke-width="1.2" />
+		<text x="48" y="6.7" text-anchor="middle" font-family="sans-serif" font-size="6.5" fill="#009688" xml:space="preserve">4</text>
+		<text x="42" y="14.4" text-anchor="end" font-family="sans-serif" font-size="8" fill="#009688" xml:space="preserve">Q</text>
+		<line x1="52" y1="24" x2="50" y2="24" fill="none" stroke="#ed7d31" stroke-width="1.2" />
+		<circle cx="47" cy="24" r="3" fill="#ffffff" stroke="#ed7d31" stroke-width="1.2" />
+		<line x1="48.5" y1="26.5" x2="53.5" y2="21.5" fill="none" stroke="#ed7d31" stroke-width="1.2" />
+		<text x="42" y="26.4" text-anchor="end" font-family="sans-serif" font-size="8" fill="#009688" xml:space="preserve">Q</text>
+		<line x1="26" y1="68" x2="26" y2="66" fill="none" stroke="#ed7d31" stroke-width="1.2" />
+		<circle cx="26" cy="63" r="3" fill="#ffffff" stroke="#ed7d31" stroke-width="1.2" />
+		<text x="26" y="56.4" text-anchor="middle" font-family="sans-serif" font-size="8" fill="#009688" xml:space="preserve">R</text>
+		<text x="26" y="-5.6" text-anchor="middle" font-family="sans-serif" font-size="8" fill="#009688" xml:space="preserve">u_reg</text>
+	</g>
+	<line x1="165" y1="52" x2="151" y2="52" fill="none" stroke="#7e2f8e" stroke-width="0.9" />
+	<polygon points="148,52 151,50.4 151,53.6" fill="#7e2f8e" stroke="#7e2f8e" stroke-width="0.6" />
+	<line x1="165" y1="64" x2="151" y2="64" fill="none" stroke="#7e2f8e" stroke-width="0.9" />
+	<polygon points="148,64 151,62.4 151,65.6" fill="#7e2f8e" stroke="#7e2f8e" stroke-width="0.6" />
+	<line x1="165" y1="76" x2="151" y2="76" fill="none" stroke="#7e2f8e" stroke-width="0.9" />
+	<polygon points="148,76 151,74.4 151,77.6" fill="#7e2f8e" stroke="#7e2f8e" stroke-width="0.6" />
+	<line x1="217" y1="52" x2="231" y2="52" fill="none" stroke="#7e2f8e" stroke-width="0.9" />
+	<polygon points="234,52 231,53.6 231,50.4" fill="#7e2f8e" stroke="#7e2f8e" stroke-width="0.6" />
+	<line x1="217" y1="64" x2="231" y2="64" fill="none" stroke="#7e2f8e" stroke-width="0.9" />
+	<polygon points="234,64 231,65.6 231,62.4" fill="#7e2f8e" stroke="#7e2f8e" stroke-width="0.6" />
+	<line x1="191" y1="108" x2="191" y2="122" fill="none" stroke="#7e2f8e" stroke-width="0.9" />
+	<polygon points="191,125 189.4,122 192.6,122" fill="#7e2f8e" stroke="#7e2f8e" stroke-width="0.6" />
+	<polygon points="162.4,49.4 167.6,49.4 167.6,54.6 162.4,54.6" fill="none" stroke="#ffaa00" stroke-width="0.7" />
+	<circle cx="165" cy="52" r="1.4" fill="#cc0000" />
+	<text x="145" y="47.8" text-anchor="end" font-family="sans-serif" font-size="6" fill="#cc0000" xml:space="preserve">d</text>
+	<polygon points="162.4,61.4 167.6,61.4 167.6,66.6 162.4,66.6" fill="none" stroke="#ffaa00" stroke-width="0.7" />
+	<circle cx="165" cy="64" r="1.4" fill="#cc0000" />
+	<text x="145" y="59.8" text-anchor="end" font-family="sans-serif" font-size="6" fill="#cc0000" xml:space="preserve">en</text>
+	<polygon points="162.4,73.4 167.6,73.4 167.6,78.6 162.4,78.6" fill="none" stroke="#ffaa00" stroke-width="0.7" />
+	<circle cx="165" cy="76" r="1.4" fill="#cc0000" />
+	<text x="145" y="71.8" text-anchor="end" font-family="sans-serif" font-size="6" fill="#cc0000" xml:space="preserve">clk</text>
+	<polygon points="214.4,49.4 219.6,49.4 219.6,54.6 214.4,54.6" fill="none" stroke="#ffaa00" stroke-width="0.7" />
+	<circle cx="217" cy="52" r="1.4" fill="#cc0000" />
+	<text x="237" y="47.8" text-anchor="start" font-family="sans-serif" font-size="6" fill="#cc0000" xml:space="preserve">q</text>
+	<polygon points="214.4,61.4 219.6,61.4 219.6,66.6 214.4,66.6" fill="none" stroke="#ffaa00" stroke-width="0.7" />
+	<circle cx="217" cy="64" r="1.4" fill="#cc0000" />
+	<text x="237" y="59.8" text-anchor="start" font-family="sans-serif" font-size="6" fill="#cc0000" xml:space="preserve">qn</text>
+	<polygon points="188.4,105.4 193.6,105.4 193.6,110.6 188.4,110.6" fill="none" stroke="#ffaa00" stroke-width="0.7" />
+	<circle cx="191" cy="108" r="1.4" fill="#cc0000" />
+	<text x="195" y="129.8" text-anchor="start" font-family="sans-serif" font-size="6" fill="#cc0000" xml:space="preserve">rst</text>
+	<text x="310" y="18" text-anchor="start" font-family="sans-serif" font-size="8" font-weight="bold" fill="#000000" xml:space="preserve">DFlipFlop - IEC60617Style</text>
+	<polygon points="310,40 362,40 362,108 310,108" fill="none" stroke="#0072bd" stroke-width="0.8" stroke-dasharray="3.2 1.6" />
+	<polygon points="318,40 354,40 354,100 318,100" fill="#77ac30" fill-opacity="0.16" stroke="#77ac30" stroke-width="0.8" stroke-dasharray="0.8 1.6" />
+	<g transform="translate(310,40)">
+		<polygon points="8,0 44,0 44,60 8,60" fill="#ffffff" stroke="#282828" stroke-width="1.2" />
+		<line x1="0" y1="12" x2="8" y2="12" fill="none" stroke="#ed7d31" stroke-width="1.2" />
+		<line x1="1.5" y1="14.5" x2="6.5" y2="9.5" fill="none" stroke="#ed7d31" stroke-width="1.2" />
+		<text x="10" y="14.4" text-anchor="start" font-family="sans-serif" font-size="8" fill="#009688" xml:space="preserve">1D</text>
+		<line x1="0" y1="24" x2="8" y2="24" fill="none" stroke="#ed7d31" stroke-width="1.2" />
+		<text x="10" y="26.4" text-anchor="start" font-family="sans-serif" font-size="8" fill="#009688" xml:space="preserve">EN</text>
+		<line x1="0" y1="36" x2="8" y2="36" fill="none" stroke="#ed7d31" stroke-width="1.2" />
+		<path d="M 8,31 L 13.5,36 L 8,41" fill="none" stroke="#ed7d31" stroke-width="1.2" />
+		<text x="15.5" y="38.4" text-anchor="start" font-family="sans-serif" font-size="8" fill="#009688" xml:space="preserve">C1</text>
+		<line x1="52" y1="12" x2="44" y2="12" fill="none" stroke="#ed7d31" stroke-width="1.2" />
+		<line x1="45.5" y1="14.5" x2="50.5" y2="9.5" fill="none" stroke="#ed7d31" stroke-width="1.2" />
+		<text x="48" y="6.7" text-anchor="middle" font-family="sans-serif" font-size="6.5" fill="#009688" xml:space="preserve">4</text>
+		<text x="42" y="14.4" text-anchor="end" font-family="sans-serif" font-size="8" fill="#009688" xml:space="preserve">Q</text>
+		<line x1="52" y1="24" x2="50" y2="24" fill="none" stroke="#ed7d31" stroke-width="1.2" />
+		<circle cx="47" cy="24" r="3" fill="#ffffff" stroke="#ed7d31" stroke-width="1.2" />
+		<line x1="48.5" y1="26.5" x2="53.5" y2="21.5" fill="none" stroke="#ed7d31" stroke-width="1.2" />
+		<text x="42" y="26.4" text-anchor="end" font-family="sans-serif" font-size="8" fill="#009688" xml:space="preserve">Q</text>
+		<line x1="26" y1="68" x2="26" y2="66" fill="none" stroke="#ed7d31" stroke-width="1.2" />
+		<circle cx="26" cy="63" r="3" fill="#ffffff" stroke="#ed7d31" stroke-width="1.2" />
+		<text x="26" y="56.4" text-anchor="middle" font-family="sans-serif" font-size="8" fill="#009688" xml:space="preserve">R</text>
+		<text x="26" y="-5.6" text-anchor="middle" font-family="sans-serif" font-size="8" fill="#009688" xml:space="preserve">u_reg</text>
+	</g>
+	<line x1="310" y1="52" x2="296" y2="52" fill="none" stroke="#7e2f8e" stroke-width="0.9" />
+	<polygon points="293,52 296,50.4 296,53.6" fill="#7e2f8e" stroke="#7e2f8e" stroke-width="0.6" />
+	<line x1="310" y1="64" x2="296" y2="64" fill="none" stroke="#7e2f8e" stroke-width="0.9" />
+	<polygon points="293,64 296,62.4 296,65.6" fill="#7e2f8e" stroke="#7e2f8e" stroke-width="0.6" />
+	<line x1="310" y1="76" x2="296" y2="76" fill="none" stroke="#7e2f8e" stroke-width="0.9" />
+	<polygon points="293,76 296,74.4 296,77.6" fill="#7e2f8e" stroke="#7e2f8e" stroke-width="0.6" />
+	<line x1="362" y1="52" x2="376" y2="52" fill="none" stroke="#7e2f8e" stroke-width="0.9" />
+	<polygon points="379,52 376,53.6 376,50.4" fill="#7e2f8e" stroke="#7e2f8e" stroke-width="0.6" />
+	<line x1="362" y1="64" x2="376" y2="64" fill="none" stroke="#7e2f8e" stroke-width="0.9" />
+	<polygon points="379,64 376,65.6 376,62.4" fill="#7e2f8e" stroke="#7e2f8e" stroke-width="0.6" />
+	<line x1="336" y1="108" x2="336" y2="122" fill="none" stroke="#7e2f8e" stroke-width="0.9" />
+	<polygon points="336,125 334.4,122 337.6,122" fill="#7e2f8e" stroke="#7e2f8e" stroke-width="0.6" />
+	<polygon points="307.4,49.4 312.6,49.4 312.6,54.6 307.4,54.6" fill="none" stroke="#ffaa00" stroke-width="0.7" />
+	<circle cx="310" cy="52" r="1.4" fill="#cc0000" />
+	<text x="290" y="47.8" text-anchor="end" font-family="sans-serif" font-size="6" fill="#cc0000" xml:space="preserve">d</text>
+	<polygon points="307.4,61.4 312.6,61.4 312.6,66.6 307.4,66.6" fill="none" stroke="#ffaa00" stroke-width="0.7" />
+	<circle cx="310" cy="64" r="1.4" fill="#cc0000" />
+	<text x="290" y="59.8" text-anchor="end" font-family="sans-serif" font-size="6" fill="#cc0000" xml:space="preserve">en</text>
+	<polygon points="307.4,73.4 312.6,73.4 312.6,78.6 307.4,78.6" fill="none" stroke="#ffaa00" stroke-width="0.7" />
+	<circle cx="310" cy="76" r="1.4" fill="#cc0000" />
+	<text x="290" y="71.8" text-anchor="end" font-family="sans-serif" font-size="6" fill="#cc0000" xml:space="preserve">clk</text>
+	<polygon points="359.4,49.4 364.6,49.4 364.6,54.6 359.4,54.6" fill="none" stroke="#ffaa00" stroke-width="0.7" />
+	<circle cx="362" cy="52" r="1.4" fill="#cc0000" />
+	<text x="382" y="47.8" text-anchor="start" font-family="sans-serif" font-size="6" fill="#cc0000" xml:space="preserve">q</text>
+	<polygon points="359.4,61.4 364.6,61.4 364.6,66.6 359.4,66.6" fill="none" stroke="#ffaa00" stroke-width="0.7" />
+	<circle cx="362" cy="64" r="1.4" fill="#cc0000" />
+	<text x="382" y="59.8" text-anchor="start" font-family="sans-serif" font-size="6" fill="#cc0000" xml:space="preserve">qn</text>
+	<polygon points="333.4,105.4 338.6,105.4 338.6,110.6 333.4,110.6" fill="none" stroke="#ffaa00" stroke-width="0.7" />
+	<circle cx="336" cy="108" r="1.4" fill="#cc0000" />
+	<text x="340" y="129.8" text-anchor="start" font-family="sans-serif" font-size="6" fill="#cc0000" xml:space="preserve">rst</text>
+	<text x="445" y="30" text-anchor="start" font-family="sans-serif" font-size="8" font-weight="bold" fill="#000000" xml:space="preserve">Layers</text>
+	<line x1="445" y1="40" x2="459" y2="40" fill="none" stroke="#0072bd" stroke-width="1" stroke-dasharray="4 2" />
+	<text x="465" y="41.8" text-anchor="start" font-family="sans-serif" font-size="6" fill="#000000" xml:space="preserve">[model]</text>
+	<text x="501" y="41.8" text-anchor="start" font-family="sans-serif" font-size="6" fill="#000000" xml:space="preserve">Symbol: the box (Width x Height) a layout places</text>
+	<polygon points="445,50 459,50 459,56 445,56" fill="#77ac30" fill-opacity="0.16" stroke="#77ac30" stroke-width="0.8" stroke-dasharray="0.8 1.6" />
+	<text x="465" y="54.8" text-anchor="start" font-family="sans-serif" font-size="6" fill="#000000" xml:space="preserve">[model]</text>
+	<text x="501" y="54.8" text-anchor="start" font-family="sans-serif" font-size="6" fill="#000000" xml:space="preserve">Symbol.Body: the area the style draws the outline in</text>
+	<circle cx="452" cy="66" r="1.6" fill="#cc0000" />
+	<text x="465" y="67.8" text-anchor="start" font-family="sans-serif" font-size="6" fill="#000000" xml:space="preserve">[model]</text>
+	<text x="501" y="67.8" text-anchor="start" font-family="sans-serif" font-size="6" fill="#000000" xml:space="preserve">SymbolPort: name, direction, side+offset, kind, inverted, bits, label</text>
+	<polygon points="449,76 455,76 455,82 449,82" fill="none" stroke="#ffaa00" stroke-width="0.8" />
+	<text x="465" y="80.8" text-anchor="start" font-family="sans-serif" font-size="6" fill="#000000" xml:space="preserve">[layout]</text>
+	<text x="501" y="80.8" text-anchor="start" font-family="sans-serif" font-size="6" fill="#000000" xml:space="preserve">pyTooling.Graph.Layout.Port: SymbolPort.LayoutPort() (side, fixed offset)</text>
+	<line x1="445" y1="92" x2="459" y2="92" fill="none" stroke="#282828" stroke-width="1.4" />
+	<text x="465" y="93.8" text-anchor="start" font-family="sans-serif" font-size="6" fill="#000000" xml:space="preserve">[drawing]</text>
+	<text x="501" y="93.8" text-anchor="start" font-family="sans-serif" font-size="6" fill="#000000" xml:space="preserve">outline shapes: Style.DrawGate/DrawBlock/... (Polygon, Path, Rectangle)</text>
+	<line x1="445" y1="105" x2="459" y2="105" fill="none" stroke="#ed7d31" stroke-width="1.4" />
+	<text x="465" y="106.8" text-anchor="start" font-family="sans-serif" font-size="6" fill="#000000" xml:space="preserve">[drawing]</text>
+	<text x="501" y="106.8" text-anchor="start" font-family="sans-serif" font-size="6" fill="#000000" xml:space="preserve">port decorations: lead, bubble, clock wedge, bus slash (Style._DrawPort)</text>
+	<text x="452" y="119.8" text-anchor="middle" font-family="sans-serif" font-size="6" fill="#009688" xml:space="preserve">Abc</text>
+	<text x="465" y="119.8" text-anchor="start" font-family="sans-serif" font-size="6" fill="#000000" xml:space="preserve">[drawing]</text>
+	<text x="501" y="119.8" text-anchor="start" font-family="sans-serif" font-size="6" fill="#000000" xml:space="preserve">Text shapes: port labels, qualifier, instance name</text>
+	<line x1="445" y1="131" x2="456" y2="131" fill="none" stroke="#7e2f8e" stroke-width="1" />
+	<polygon points="459,131 455,129 455,133" fill="#7e2f8e" />
+	<text x="465" y="132.8" text-anchor="start" font-family="sans-serif" font-size="6" fill="#000000" xml:space="preserve">[drawing]</text>
+	<text x="501" y="132.8" text-anchor="start" font-family="sans-serif" font-size="6" fill="#000000" xml:space="preserve">pyTooling.Cartesian2D.Shapes.Port of the Group2D (connections attach)</text>
+	<text x="30" y="160" text-anchor="start" font-family="sans-serif" font-size="6" fill="#000000" xml:space="preserve">Same DFlipFlop (model) in two styles: same box, body and SymbolPorts; only the drawing layers differ. OR gate: the body area is the bounding box, the leads reach the concave outline.</text>
+</svg>
