@@ -57,7 +57,7 @@ from pyTooling.Cartesian2D.Drawing           import Text, Font, Fill, Stroke, RG
 from pyTooling.Cartesian2D.Render.Matplotlib import MatplotlibRenderer
 from pyTooling.Cartesian2D.Render.SVG        import SVGRenderer
 
-from pyEDAA.Symbol                           import Symbol
+from pyEDAA.Symbol                           import Activity, Symbol
 from pyEDAA.Symbol.Combinational             import OrGate
 from pyEDAA.Symbol.Sequential                import DFlipFlop, ResetKind
 from pyEDAA.Symbol.Style                     import Style, IEEE91Style, IEC60617Style
@@ -249,7 +249,12 @@ def main(directory: Path) -> None:
 	"""
 	directory.mkdir(parents=True, exist_ok=True)
 	gate =     OrGate(3, invertedInputs=[1])
-	flipflop = DFlipFlop(4, enable=True, reset=ResetKind.Asynchronous, activeLow=True, invertedOutput=True)
+	flipflop = DFlipFlop(
+		4,
+		clockEnable=True,
+		reset=ResetKind.Asynchronous, resetActivity=Activity.LowActive,
+		invertedOutput=True
+	)
 	canvas =   Canvas2D(YAxisDirection.Down, Size2D(780, 170))
 	drawPanel(canvas, gate, IEEE91Style(), 30, 40, "OrGate - IEEE91Style", "u_or")
 	drawPanel(canvas, flipflop, IEEE91Style(), 165, 40, "DFlipFlop - IEEE91Style", "u_reg")

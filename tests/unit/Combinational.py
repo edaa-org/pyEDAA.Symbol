@@ -32,7 +32,7 @@
 from pyTooling.MetaClasses       import AbstractClassError
 from pyTooling.Graph.Layout      import PortSide
 
-from pyEDAA.Symbol               import PortDirection, PortKind
+from pyEDAA.Symbol               import Activity, PortDirection, PortKind
 from pyEDAA.Symbol.Combinational import LogicFunction, Gate, AndGate, NandGate, OrGate, NorGate, XorGate, XnorGate, \
                                         Buffer, Inverter, TristateBuffer, BidirectionalBuffer, MultiplexerBase, \
                                         Multiplexer, Demultiplexer
@@ -119,17 +119,17 @@ class Gates(SymbolTestcase):
 		self.assertTrue(inverter["y"].Inverted)
 
 	def test_TristateBuffer(self) -> None:
-		buffer = TristateBuffer(bits=4, activeLow=True)
+		buffer = TristateBuffer(bits=4, enableActivity=Activity.LowActive)
 
 		self.assertPortNames(buffer, "a en y")
 		self.assertIs(PortSide.North, buffer["en"].Side)
 		self.assertIs(PortKind.Enable, buffer["en"].Kind)
 		self.assertTrue(buffer["en"].Inverted)
-		self.assertTrue(buffer.ActiveLow)
+		self.assertIs(Activity.LowActive, buffer.EnableActivity)
 		self.assertEqual(4, buffer.Bits)
 
 	def test_BidirectionalBuffer(self) -> None:
-		buffer = BidirectionalBuffer(8, activeLow=True)
+		buffer = BidirectionalBuffer(8, enableActivity=Activity.LowActive)
 
 		self.assertPortNames(buffer, "a y en io")
 		self.assertIs(PortDirection.InOut, buffer["io"].Direction)
@@ -142,13 +142,14 @@ class Gates(SymbolTestcase):
 		self.assertEqual(8, buffer["io"].Bits)
 		self.assertIsNone(buffer["en"].Bits)
 		self.assertTrue(buffer["en"].Inverted)
-		self.assertTrue(buffer.ActiveLow)
+		self.assertIs(Activity.LowActive, buffer.EnableActivity)
 
 	def test_BidirectionalBuffer_ParameterChecks(self) -> None:
 		for arguments, keywords, exception, message in (
-			((True, ), {},                   TypeError,  "Parameter 'bits' is not of type 'int'."),
-			((0, ),    {},                   ValueError, "Parameter 'bits' isn't positive."),
-			((),       {"activeLow": 1},     TypeError,  "Parameter 'activeLow' is not of type 'bool'."),
+			((True, ), {},                       TypeError,  "Parameter 'bits' is not of type 'int'."),
+			((0, ),    {},                       ValueError, "Parameter 'bits' isn't positive."),
+			((),       {"enableActivity": None}, ValueError, "Parameter 'enableActivity' is None."),
+			((),       {"enableActivity": 1},    TypeError,  "Parameter 'enableActivity' is not of type 'Activity'."),
 		):
 			with self.subTest(message=message):
 				with self.assertRaises(exception) as context:

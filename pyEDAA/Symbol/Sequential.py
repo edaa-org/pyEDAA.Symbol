@@ -33,8 +33,8 @@ Sequential (clocked) symbols: flip-flops, latches and registers.
 
 Flip-flops and latches are storage elements: a flip-flop is triggered by the clock's edge, a latch by the clock's level.
 An edge-triggered clock input has a dynamic input indicator (a wedge), and a bubble, if the element is triggered by the
-falling edge. Resets are on the south side, presets on the north side; both are asynchronous or synchronous, and active
-high or active low.
+falling edge. Resets are on the south side, presets on the north side; both are asynchronous or synchronous. The
+activity of each control input, high-active or low-active, is a parameter of its own.
 """
 from __future__             import annotations
 
@@ -46,7 +46,7 @@ from pyTooling.Decorators   import export, readonly
 from pyTooling.MetaClasses  import ExtendedType, abstractclass, abstractmethod
 from pyTooling.Graph.Layout import PortSide
 
-from pyEDAA.Symbol          import PortDirection, PortKind, SymbolPort, BlockSymbol
+from pyEDAA.Symbol          import Activity, PortDirection, PortKind, SymbolPort, BlockSymbol
 
 
 @export
@@ -79,36 +79,37 @@ class ClockedBlock(BlockSymbol):
 	The reset ``rst`` is the only port on the south side (:meth:`_AddReset`).
 	"""
 
-	_bits:      Nullable[int]        #: Number of bits of the data ports, or ``None`` for single-bit pins.
-	_reset:     Nullable[ResetKind]  #: Kind of the reset input, or ``None`` without reset.
-	_activeLow: bool                 #: If ``True``, the reset and preset inputs are active low.
+	_bits:          Nullable[int]        #: Number of bits of the data ports, or ``None`` for single-bit pins.
+	_reset:         Nullable[ResetKind]  #: Kind of the reset input, or ``None`` without reset.
+	_resetActivity: Activity             #: Level, at which the reset input is active.
 
 	def __init__(
 		self,
-		bits:      Nullable[int],
-		reset:     Nullable[ResetKind],
-		activeLow: bool,
-		west:      int,
-		east:      int,
-		north:     int,
-		bodyWidth: float
+		bits:          Nullable[int],
+		reset:         Nullable[ResetKind],
+		resetActivity: Activity,
+		west:          int,
+		east:          int,
+		north:         int,
+		bodyWidth:     float
 	) -> None:
 		"""
 		Initializes a clocked block symbol with the box and body for its number of ports per side.
 
 		The south side holds the reset, if the block has one.
 
-		:param bits:        Number of bits of the data ports, or ``None`` for single-bit pins.
-		:param reset:       Kind of the reset input, or ``None`` without reset.
-		:param activeLow:   If ``True``, the reset and preset inputs are active low.
-		:param west:        Number of ports on the west side.
-		:param east:        Number of ports on the east side.
-		:param north:       Number of ports on the north side.
-		:param bodyWidth:   Smallest width of the body.
-		:raises TypeError:  If parameter 'bits' is not of type :class:`int`.
-		:raises ValueError: If parameter 'bits' isn't positive.
-		:raises TypeError:  If parameter 'reset' is not of type :class:`ResetKind`.
-		:raises TypeError:  If parameter 'activeLow' is not of type :class:`bool`.
+		:param bits:          Number of bits of the data ports, or ``None`` for single-bit pins.
+		:param reset:         Kind of the reset input, or ``None`` without reset.
+		:param resetActivity: Level, at which the reset input is active.
+		:param west:          Number of ports on the west side.
+		:param east:          Number of ports on the east side.
+		:param north:         Number of ports on the north side.
+		:param bodyWidth:     Smallest width of the body.
+		:raises TypeError:    If parameter 'bits' is not of type :class:`int`.
+		:raises ValueError:   If parameter 'bits' isn't positive.
+		:raises TypeError:    If parameter 'reset' is not of type :class:`ResetKind`.
+		:raises ValueError:   If parameter 'resetActivity' is None.
+		:raises TypeError:    If parameter 'resetActivity' is not of type :class:`Activity`.
 		"""
 		if bits is not None:
 			if not isinstance(bits, int) or isinstance(bits, bool):
@@ -125,16 +126,18 @@ class ClockedBlock(BlockSymbol):
 			ex.add_note(f"Got type '{getFullyQualifiedName(reset)}'.")
 			raise ex
 
-		if not isinstance(activeLow, bool):
-			ex = TypeError("Parameter 'activeLow' is not of type 'bool'.")
-			ex.add_note(f"Got type '{getFullyQualifiedName(activeLow)}'.")
+		if resetActivity is None:
+			raise ValueError("Parameter 'resetActivity' is None.")
+		elif not isinstance(resetActivity, Activity):
+			ex = TypeError("Parameter 'resetActivity' is not of type 'Activity'.")
+			ex.add_note(f"Got type '{getFullyQualifiedName(resetActivity)}'.")
 			raise ex
 
 		super().__init__(west, east, north, 1 if reset is not None else 0, bodyWidth)
 
-		self._bits =      bits
-		self._reset =     reset
-		self._activeLow = activeLow
+		self._bits =          bits
+		self._reset =         reset
+		self._resetActivity = resetActivity
 
 	@readonly
 	def Bits(self) -> Nullable[int]:
@@ -155,13 +158,13 @@ class ClockedBlock(BlockSymbol):
 		return self._reset
 
 	@readonly
-	def ActiveLow(self) -> bool:
+	def ResetActivity(self) -> Activity:
 		"""
-		Read-only property to access, if the reset and preset inputs are active low (:attr:`_activeLow`).
+		Read-only property to access the level, at which the reset input is active (:attr:`_resetActivity`).
 
-		:returns: ``True``, if reset and preset have a bubble.
+		:returns: The level; a low-active reset has a bubble.
 		"""
-		return self._activeLow
+		return self._resetActivity
 
 	def _AddReset(self, offset: float) -> None:
 		"""
@@ -173,7 +176,7 @@ class ClockedBlock(BlockSymbol):
 			SymbolPort(
 				"rst", PortDirection.In, PortSide.South, offset,
 				kind=PortKind.Reset,
-				inverted=self._activeLow,
+				inverted=self._resetActivity is Activity.LowActive,
 				label="R" if self._reset is ResetKind.Asynchronous else "SR",
 				parent=self
 			)
@@ -188,18 +191,22 @@ class EdgeTriggeredMixin(metaclass=ExtendedType, mixin=True):
 	edge.
 	"""
 
-	_clockEdge: _ClockEdge  #: Edge of the clock.
-	_enable:    bool        #: If ``True``, the element has a clock enable.
+	_clockEdge:           _ClockEdge  #: Edge of the clock.
+	_clockEnable:         bool        #: If ``True``, the element has a clock enable.
+	_clockEnableActivity: Activity    #: Level, at which the clock enable is active.
 
-	def __init__(self, clockEdge: ClockEdge, enable: bool) -> None:
+	def __init__(self, clockEdge: ClockEdge, clockEnable: bool, clockEnableActivity: Activity) -> None:
 		"""
 		Initializes the clock edge and the clock enable.
 
-		:param clockEdge:   Edge of the clock.
-		:param enable:      If ``True``, the element has a clock enable.
-		:raises ValueError: If parameter 'clockEdge' is None.
-		:raises TypeError:  If parameter 'clockEdge' is not of type :class:`ClockEdge`.
-		:raises TypeError:  If parameter 'enable' is not of type :class:`bool`.
+		:param clockEdge:           Edge of the clock.
+		:param clockEnable:         If ``True``, the element has a clock enable.
+		:param clockEnableActivity: Level, at which the clock enable is active.
+		:raises ValueError:         If parameter 'clockEdge' is None.
+		:raises TypeError:          If parameter 'clockEdge' is not of type :class:`ClockEdge`.
+		:raises TypeError:          If parameter 'clockEnable' is not of type :class:`bool`.
+		:raises ValueError:         If parameter 'clockEnableActivity' is None.
+		:raises TypeError:          If parameter 'clockEnableActivity' is not of type :class:`Activity`.
 		"""
 		if clockEdge is None:
 			raise ValueError("Parameter 'clockEdge' is None.")
@@ -208,13 +215,21 @@ class EdgeTriggeredMixin(metaclass=ExtendedType, mixin=True):
 			ex.add_note(f"Got type '{getFullyQualifiedName(clockEdge)}'.")
 			raise ex
 
-		if not isinstance(enable, bool):
-			ex = TypeError("Parameter 'enable' is not of type 'bool'.")
-			ex.add_note(f"Got type '{getFullyQualifiedName(enable)}'.")
+		if not isinstance(clockEnable, bool):
+			ex = TypeError("Parameter 'clockEnable' is not of type 'bool'.")
+			ex.add_note(f"Got type '{getFullyQualifiedName(clockEnable)}'.")
 			raise ex
 
-		self._clockEdge = clockEdge
-		self._enable =    enable
+		if clockEnableActivity is None:
+			raise ValueError("Parameter 'clockEnableActivity' is None.")
+		elif not isinstance(clockEnableActivity, Activity):
+			ex = TypeError("Parameter 'clockEnableActivity' is not of type 'Activity'.")
+			ex.add_note(f"Got type '{getFullyQualifiedName(clockEnableActivity)}'.")
+			raise ex
+
+		self._clockEdge =           clockEdge
+		self._clockEnable =         clockEnable
+		self._clockEnableActivity = clockEnableActivity
 
 	@readonly
 	def ClockEdge(self) -> _ClockEdge:
@@ -226,13 +241,22 @@ class EdgeTriggeredMixin(metaclass=ExtendedType, mixin=True):
 		return self._clockEdge
 
 	@readonly
-	def HasEnable(self) -> bool:
+	def HasClockEnable(self) -> bool:
 		"""
-		Read-only property to access, if the element has a clock enable (:attr:`_enable`).
+		Read-only property to access, if the element has a clock enable (:attr:`_clockEnable`).
 
-		:returns: ``True``, if port ``en`` exists.
+		:returns: ``True``, if port ``ce`` exists.
 		"""
-		return self._enable
+		return self._clockEnable
+
+	@readonly
+	def ClockEnableActivity(self) -> Activity:
+		"""
+		Read-only property to access the level, at which the clock enable is active (:attr:`_clockEnableActivity`).
+
+		:returns: The level; a low-active clock enable has a bubble.
+		"""
+		return self._clockEnableActivity
 
 	def _AddClock(self, offset: float) -> None:
 		"""
@@ -268,14 +292,16 @@ class StorageElement(ClockedBlock):
 	_BODY_WIDTH:  ClassVar[float] = 36.0     #: Smallest width of the body.
 
 	_preset:         Nullable[ResetKind]  #: Kind of the preset input, or ``None`` without preset.
+	_presetActivity: Activity             #: Level, at which the preset input is active.
 	_invertedOutput: bool                 #: If ``True``, the element has the inverted output ``qn``.
 
 	def __init__(
 		self,
 		bits:           Nullable[int],
 		reset:          Nullable[ResetKind],
+		resetActivity:  Activity,
 		preset:         Nullable[ResetKind],
-		activeLow:      bool,
+		presetActivity: Activity,
 		invertedOutput: bool,
 		controls:       int
 	) -> None:
@@ -286,20 +312,31 @@ class StorageElement(ClockedBlock):
 
 		:param bits:           Number of bits of the data inputs and outputs, or ``None`` for single-bit pins.
 		:param reset:          Kind of the reset input, or ``None`` without reset.
+		:param resetActivity:  Level, at which the reset input is active.
 		:param preset:         Kind of the preset input, or ``None`` without preset.
-		:param activeLow:      If ``True``, reset and preset are active low.
+		:param presetActivity: Level, at which the preset input is active.
 		:param invertedOutput: If ``True``, the element has the inverted output ``qn``.
 		:param controls:       Number of control inputs below the data inputs, the clock included.
 		:raises TypeError:     If parameter 'bits' is not of type :class:`int`.
 		:raises ValueError:    If parameter 'bits' isn't positive.
 		:raises TypeError:     If parameter 'reset' is not of type :class:`ResetKind`.
+		:raises ValueError:    If parameter 'resetActivity' is None.
+		:raises TypeError:     If parameter 'resetActivity' is not of type :class:`Activity`.
 		:raises TypeError:     If parameter 'preset' is not of type :class:`ResetKind`.
-		:raises TypeError:     If parameter 'activeLow' is not of type :class:`bool`.
+		:raises ValueError:    If parameter 'presetActivity' is None.
+		:raises TypeError:     If parameter 'presetActivity' is not of type :class:`Activity`.
 		:raises TypeError:     If parameter 'invertedOutput' is not of type :class:`bool`.
 		"""
 		if preset is not None and not isinstance(preset, ResetKind):
 			ex = TypeError("Parameter 'preset' is not of type 'ResetKind'.")
 			ex.add_note(f"Got type '{getFullyQualifiedName(preset)}'.")
+			raise ex
+
+		if presetActivity is None:
+			raise ValueError("Parameter 'presetActivity' is None.")
+		elif not isinstance(presetActivity, Activity):
+			ex = TypeError("Parameter 'presetActivity' is not of type 'Activity'.")
+			ex.add_note(f"Got type '{getFullyQualifiedName(presetActivity)}'.")
 			raise ex
 
 		if not isinstance(invertedOutput, bool):
@@ -310,7 +347,7 @@ class StorageElement(ClockedBlock):
 		super().__init__(
 			bits,
 			reset,
-			activeLow,
+			resetActivity,
 			len(self._DATA_INPUTS) + controls,
 			2 if invertedOutput else 1,
 			1 if preset is not None else 0,
@@ -318,6 +355,7 @@ class StorageElement(ClockedBlock):
 		)
 
 		self._preset =         preset
+		self._presetActivity = presetActivity
 		self._invertedOutput = invertedOutput
 
 	@readonly
@@ -328,6 +366,15 @@ class StorageElement(ClockedBlock):
 		:returns: The kind, or ``None``, if the element has no preset.
 		"""
 		return self._preset
+
+	@readonly
+	def PresetActivity(self) -> Activity:
+		"""
+		Read-only property to access the level, at which the preset input is active (:attr:`_presetActivity`).
+
+		:returns: The level; a low-active preset has a bubble.
+		"""
+		return self._presetActivity
 
 	@readonly
 	def HasInvertedOutput(self) -> bool:
@@ -369,7 +416,7 @@ class StorageElement(ClockedBlock):
 			SymbolPort(
 				"set", PortDirection.In, PortSide.North, self._Offset(PortSide.North, 0, 1),
 				kind=PortKind.Set,
-				inverted=self._activeLow,
+				inverted=self._presetActivity is Activity.LowActive,
 				label="S" if self._preset is ResetKind.Asynchronous else "SS",
 				parent=self
 			)
@@ -389,58 +436,75 @@ class StorageElement(ClockedBlock):
 @abstractclass
 class FlipFlop(StorageElement, EdgeTriggeredMixin):
 	"""
-	Abstract base-class of flip-flops, storage elements triggered by the clock's edge: data inputs, optional enable
-	``en`` and clock ``clk`` on the west side.
+	Abstract base-class of flip-flops, storage elements triggered by the clock's edge: data inputs, optional clock
+	enable ``ce`` and clock ``clk`` on the west side.
 	"""
 
 	_CLOCK: ClassVar[str] = "clk"  #: Name of the clock input.
 
 	def __init__(
 		self,
-		bits:           Nullable[int] = None,
+		bits:                Nullable[int] = None,
 		*,
-		clockEdge:      ClockEdge = ClockEdge.Rising,
-		enable:         bool = False,
-		reset:          Nullable[ResetKind] = None,
-		preset:         Nullable[ResetKind] = None,
-		activeLow:      bool = False,
-		invertedOutput: bool = False
+		clockEdge:           ClockEdge = ClockEdge.Rising,
+		clockEnable:         bool = False,
+		clockEnableActivity: Activity = Activity.HighActive,
+		reset:               Nullable[ResetKind] = None,
+		resetActivity:       Activity = Activity.HighActive,
+		preset:              Nullable[ResetKind] = None,
+		presetActivity:      Activity = Activity.HighActive,
+		invertedOutput:      bool = False
 	) -> None:
 		"""
 		Initializes a flip-flop.
 
-		:param bits:           Optional, number of bits of the data inputs and outputs, or ``None`` for single-bit pins.
-		                       Default: ``None``.
-		:param clockEdge:      Optional, edge of the clock. Default: :attr:`ClockEdge.Rising`.
-		:param enable:         Optional, if ``True``, the flip-flop has a clock enable. Default: ``False``.
-		:param reset:          Optional, kind of the reset input. Default: ``None``, no reset.
-		:param preset:         Optional, kind of the preset input. Default: ``None``, no preset.
-		:param activeLow:      Optional, if ``True``, reset and preset are active low. Default: ``False``.
-		:param invertedOutput: Optional, if ``True``, the flip-flop has the inverted output ``qn``. Default: ``False``.
-		:raises TypeError:     If parameter 'bits' is not of type :class:`int`.
-		:raises ValueError:    If parameter 'bits' isn't positive.
-		:raises ValueError:    If parameter 'clockEdge' is None.
-		:raises TypeError:     If parameter 'clockEdge' is not of type :class:`ClockEdge`.
-		:raises TypeError:     If parameter 'enable' is not of type :class:`bool`.
-		:raises TypeError:     If parameter 'reset' is not of type :class:`ResetKind`.
-		:raises TypeError:     If parameter 'preset' is not of type :class:`ResetKind`.
-		:raises TypeError:     If parameter 'activeLow' is not of type :class:`bool`.
-		:raises TypeError:     If parameter 'invertedOutput' is not of type :class:`bool`.
+		:param bits:                Optional, number of bits of the data inputs and outputs, or ``None`` for single-bit
+		                            pins. Default: ``None``.
+		:param clockEdge:           Optional, edge of the clock. Default: :attr:`ClockEdge.Rising`.
+		:param clockEnable:         Optional, if ``True``, the flip-flop has a clock enable. Default: ``False``.
+		:param clockEnableActivity: Optional, level, at which the clock enable is active. Default:
+		                            :attr:`Activity.HighActive`.
+		:param reset:               Optional, kind of the reset input. Default: ``None``, no reset.
+		:param resetActivity:       Optional, level, at which the reset is active. Default: :attr:`Activity.HighActive`.
+		:param preset:              Optional, kind of the preset input. Default: ``None``, no preset.
+		:param presetActivity:      Optional, level, at which the preset is active. Default: :attr:`Activity.HighActive`.
+		:param invertedOutput:      Optional, if ``True``, the flip-flop has the inverted output ``qn``. Default: ``False``.
+		:raises TypeError:          If parameter 'bits' is not of type :class:`int`.
+		:raises ValueError:         If parameter 'bits' isn't positive.
+		:raises ValueError:         If parameter 'clockEdge' is None.
+		:raises TypeError:          If parameter 'clockEdge' is not of type :class:`ClockEdge`.
+		:raises TypeError:          If parameter 'clockEnable' is not of type :class:`bool`.
+		:raises ValueError:         If parameter 'clockEnableActivity' is None.
+		:raises TypeError:          If parameter 'clockEnableActivity' is not of type :class:`Activity`.
+		:raises TypeError:          If parameter 'reset' is not of type :class:`ResetKind`.
+		:raises ValueError:         If parameter 'resetActivity' is None.
+		:raises TypeError:          If parameter 'resetActivity' is not of type :class:`Activity`.
+		:raises TypeError:          If parameter 'preset' is not of type :class:`ResetKind`.
+		:raises ValueError:         If parameter 'presetActivity' is None.
+		:raises TypeError:          If parameter 'presetActivity' is not of type :class:`Activity`.
+		:raises TypeError:          If parameter 'invertedOutput' is not of type :class:`bool`.
 		"""
-		EdgeTriggeredMixin.__init__(self, clockEdge, enable)
-		super().__init__(bits, reset, preset, activeLow, invertedOutput, 2 if enable else 1)
+		EdgeTriggeredMixin.__init__(self, clockEdge, clockEnable, clockEnableActivity)
 
-		self._AddPorts(2 if enable else 1)
+		controls = 2 if clockEnable else 1
+		super().__init__(bits, reset, resetActivity, preset, presetActivity, invertedOutput, controls)
+
+		self._AddPorts(controls)
 
 	def _AddControlInputs(self, west: int) -> None:
 		"""
-		Add the optional enable ``en`` and the clock ``clk`` at the last positions of the west side.
+		Add the optional clock enable ``ce`` and the clock ``clk`` at the last positions of the west side.
 
 		:param west: Number of ports on the west side.
 		"""
-		if self._enable:
-			offset = self._Offset(PortSide.West, west - 2, west)
-			SymbolPort("en", PortDirection.In, PortSide.West, offset, kind=PortKind.Enable, label="EN", parent=self)
+		if self._clockEnable:
+			SymbolPort(
+				"ce", PortDirection.In, PortSide.West, self._Offset(PortSide.West, west - 2, west),
+				kind=PortKind.Enable,
+				inverted=self._clockEnableActivity is Activity.LowActive,
+				label="CE",
+				parent=self
+			)
 
 		self._AddClock(self._Offset(PortSide.West, west - 1, west))
 
@@ -468,46 +532,62 @@ class JKFlipFlop(FlipFlop):
 
 @export
 class Register(DFlipFlop):
-	"""A register: a D flip-flop of several bits, by default eight."""
+	"""A register: a D flip-flop of a given number of bits."""
 
 	def __init__(
 		self,
-		bits:           Nullable[int] = 8,
+		bits:                int,
 		*,
-		clockEdge:      ClockEdge = ClockEdge.Rising,
-		enable:         bool = False,
-		reset:          Nullable[ResetKind] = None,
-		preset:         Nullable[ResetKind] = None,
-		activeLow:      bool = False,
-		invertedOutput: bool = False
+		clockEdge:           ClockEdge = ClockEdge.Rising,
+		clockEnable:         bool = False,
+		clockEnableActivity: Activity = Activity.HighActive,
+		reset:               Nullable[ResetKind] = None,
+		resetActivity:       Activity = Activity.HighActive,
+		preset:              Nullable[ResetKind] = None,
+		presetActivity:      Activity = Activity.HighActive,
+		invertedOutput:      bool = False
 	) -> None:
 		"""
 		Initializes a register.
 
-		:param bits:           Optional, number of bits, or ``None`` for single-bit pins. Default: ``8``.
-		:param clockEdge:      Optional, edge of the clock. Default: :attr:`ClockEdge.Rising`.
-		:param enable:         Optional, if ``True``, the register has a clock enable. Default: ``False``.
-		:param reset:          Optional, kind of the reset input. Default: ``None``, no reset.
-		:param preset:         Optional, kind of the preset input. Default: ``None``, no preset.
-		:param activeLow:      Optional, if ``True``, reset and preset are active low. Default: ``False``.
-		:param invertedOutput: Optional, if ``True``, the register has the inverted output ``qn``. Default: ``False``.
-		:raises TypeError:     If parameter 'bits' is not of type :class:`int`.
-		:raises ValueError:    If parameter 'bits' isn't positive.
-		:raises ValueError:    If parameter 'clockEdge' is None.
-		:raises TypeError:     If parameter 'clockEdge' is not of type :class:`ClockEdge`.
-		:raises TypeError:     If parameter 'enable' is not of type :class:`bool`.
-		:raises TypeError:     If parameter 'reset' is not of type :class:`ResetKind`.
-		:raises TypeError:     If parameter 'preset' is not of type :class:`ResetKind`.
-		:raises TypeError:     If parameter 'activeLow' is not of type :class:`bool`.
-		:raises TypeError:     If parameter 'invertedOutput' is not of type :class:`bool`.
+		:param bits:                Number of bits of the data input and the outputs.
+		:param clockEdge:           Optional, edge of the clock. Default: :attr:`ClockEdge.Rising`.
+		:param clockEnable:         Optional, if ``True``, the register has a clock enable. Default: ``False``.
+		:param clockEnableActivity: Optional, level, at which the clock enable is active. Default:
+		                            :attr:`Activity.HighActive`.
+		:param reset:               Optional, kind of the reset input. Default: ``None``, no reset.
+		:param resetActivity:       Optional, level, at which the reset is active. Default: :attr:`Activity.HighActive`.
+		:param preset:              Optional, kind of the preset input. Default: ``None``, no preset.
+		:param presetActivity:      Optional, level, at which the preset is active. Default: :attr:`Activity.HighActive`.
+		:param invertedOutput:      Optional, if ``True``, the register has the inverted output ``qn``. Default: ``False``.
+		:raises ValueError:         If parameter 'bits' is None.
+		:raises TypeError:          If parameter 'bits' is not of type :class:`int`.
+		:raises ValueError:         If parameter 'bits' isn't positive.
+		:raises ValueError:         If parameter 'clockEdge' is None.
+		:raises TypeError:          If parameter 'clockEdge' is not of type :class:`ClockEdge`.
+		:raises TypeError:          If parameter 'clockEnable' is not of type :class:`bool`.
+		:raises ValueError:         If parameter 'clockEnableActivity' is None.
+		:raises TypeError:          If parameter 'clockEnableActivity' is not of type :class:`Activity`.
+		:raises TypeError:          If parameter 'reset' is not of type :class:`ResetKind`.
+		:raises ValueError:         If parameter 'resetActivity' is None.
+		:raises TypeError:          If parameter 'resetActivity' is not of type :class:`Activity`.
+		:raises TypeError:          If parameter 'preset' is not of type :class:`ResetKind`.
+		:raises ValueError:         If parameter 'presetActivity' is None.
+		:raises TypeError:          If parameter 'presetActivity' is not of type :class:`Activity`.
+		:raises TypeError:          If parameter 'invertedOutput' is not of type :class:`bool`.
 		"""
+		if bits is None:
+			raise ValueError("Parameter 'bits' is None.")
+
 		super().__init__(
 			bits,
 			clockEdge=clockEdge,
-			enable=enable,
+			clockEnable=clockEnable,
+			clockEnableActivity=clockEnableActivity,
 			reset=reset,
+			resetActivity=resetActivity,
 			preset=preset,
-			activeLow=activeLow,
+			presetActivity=presetActivity,
 			invertedOutput=invertedOutput
 		)
 
@@ -524,16 +604,17 @@ class Latch(StorageElement):
 	_DATA_INPUTS: ClassVar[tuple[str, ...]] = ("d", )  #: The data input ``d``.
 	_CLOCK:       ClassVar[str] =             "g"      #: Name of the gate: the clock input of a level-triggered element.
 
-	_gateActiveLow: bool  #: If ``True``, the latch is transparent while the gate is low.
+	_gateActivity: Activity  #: Level of the gate, at which the latch is transparent.
 
 	def __init__(
 		self,
 		bits:           Nullable[int] = None,
 		*,
-		gateActiveLow:  bool = False,
+		gateActivity:   Activity = Activity.HighActive,
 		reset:          Nullable[ResetKind] = None,
+		resetActivity:  Activity = Activity.HighActive,
 		preset:         Nullable[ResetKind] = None,
-		activeLow:      bool = False,
+		presetActivity: Activity = Activity.HighActive,
 		invertedOutput: bool = False
 	) -> None:
 		"""
@@ -541,38 +622,46 @@ class Latch(StorageElement):
 
 		:param bits:           Optional, number of bits of the data input and output, or ``None`` for single-bit pins.
 		                       Default: ``None``.
-		:param gateActiveLow:  Optional, if ``True``, the latch is transparent while the gate is low. Default: ``False``.
+		:param gateActivity:   Optional, level of the gate, at which the latch is transparent. Default:
+		                       :attr:`Activity.HighActive`.
 		:param reset:          Optional, kind of the reset input. Default: ``None``, no reset.
+		:param resetActivity:  Optional, level, at which the reset is active. Default: :attr:`Activity.HighActive`.
 		:param preset:         Optional, kind of the preset input. Default: ``None``, no preset.
-		:param activeLow:      Optional, if ``True``, reset and preset are active low. Default: ``False``.
+		:param presetActivity: Optional, level, at which the preset is active. Default: :attr:`Activity.HighActive`.
 		:param invertedOutput: Optional, if ``True``, the latch has the inverted output ``qn``. Default: ``False``.
 		:raises TypeError:     If parameter 'bits' is not of type :class:`int`.
 		:raises ValueError:    If parameter 'bits' isn't positive.
-		:raises TypeError:     If parameter 'gateActiveLow' is not of type :class:`bool`.
+		:raises ValueError:    If parameter 'gateActivity' is None.
+		:raises TypeError:     If parameter 'gateActivity' is not of type :class:`Activity`.
 		:raises TypeError:     If parameter 'reset' is not of type :class:`ResetKind`.
+		:raises ValueError:    If parameter 'resetActivity' is None.
+		:raises TypeError:     If parameter 'resetActivity' is not of type :class:`Activity`.
 		:raises TypeError:     If parameter 'preset' is not of type :class:`ResetKind`.
-		:raises TypeError:     If parameter 'activeLow' is not of type :class:`bool`.
+		:raises ValueError:    If parameter 'presetActivity' is None.
+		:raises TypeError:     If parameter 'presetActivity' is not of type :class:`Activity`.
 		:raises TypeError:     If parameter 'invertedOutput' is not of type :class:`bool`.
 		"""
-		if not isinstance(gateActiveLow, bool):
-			ex = TypeError("Parameter 'gateActiveLow' is not of type 'bool'.")
-			ex.add_note(f"Got type '{getFullyQualifiedName(gateActiveLow)}'.")
+		if gateActivity is None:
+			raise ValueError("Parameter 'gateActivity' is None.")
+		elif not isinstance(gateActivity, Activity):
+			ex = TypeError("Parameter 'gateActivity' is not of type 'Activity'.")
+			ex.add_note(f"Got type '{getFullyQualifiedName(gateActivity)}'.")
 			raise ex
 
-		super().__init__(bits, reset, preset, activeLow, invertedOutput, 1)
+		super().__init__(bits, reset, resetActivity, preset, presetActivity, invertedOutput, 1)
 
-		self._gateActiveLow = gateActiveLow
+		self._gateActivity = gateActivity
 
 		self._AddPorts(1)
 
 	@readonly
-	def GateActiveLow(self) -> bool:
+	def GateActivity(self) -> Activity:
 		"""
-		Read-only property to access, if the latch is transparent while the gate is low (:attr:`_gateActiveLow`).
+		Read-only property to access the level of the gate, at which the latch is transparent (:attr:`_gateActivity`).
 
-		:returns: ``True``, if the gate has a bubble.
+		:returns: The level; a low-active gate has a bubble.
 		"""
-		return self._gateActiveLow
+		return self._gateActivity
 
 	def _AddControlInputs(self, west: int) -> None:
 		"""
@@ -583,7 +672,7 @@ class Latch(StorageElement):
 		SymbolPort(
 			"g", PortDirection.In, PortSide.West, self._Offset(PortSide.West, west - 1, west),
 			kind=PortKind.Enable,
-			inverted=self._gateActiveLow,
+			inverted=self._gateActivity is Activity.LowActive,
 			label="G",
 			parent=self
 		)

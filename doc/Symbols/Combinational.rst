@@ -25,12 +25,14 @@ active, and returns its value on ``y``.
    :caption: Gates, a 4-bit inverter, a tristate buffer with active-low enable and a bidirectional buffer.
    :margin:  4
 
+   from pyEDAA.Symbol               import Activity
    from pyEDAA.Symbol.Combinational import AndGate, NorGate, XnorGate, Inverter, TristateBuffer, BidirectionalBuffer
    from pyEDAA.Symbol.Style         import IEEE91Style, IEC60617Style
 
    canvas =  Canvas2D(YAxisDirection.Down)
    symbols = (
-     AndGate(3), NorGate(invertedInputs=[0]), XnorGate(), Inverter(4), TristateBuffer(activeLow=True),
+     AndGate(3), NorGate(invertedInputs=[0]), XnorGate(), Inverter(4),
+     TristateBuffer(enableActivity=Activity.LowActive),
      BidirectionalBuffer()
    )
    for y, style in ((0, IEEE91Style()), (80, IEC60617Style())):

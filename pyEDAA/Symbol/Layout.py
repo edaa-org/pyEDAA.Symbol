@@ -49,22 +49,22 @@ symbols in a style.
    ).Compute(graph)
    canvas = SymbolCanvasBuilder(IEEE91Style()).Build(layout)
 """
-from __future__                    import annotations
+from __future__                      import annotations
 
-from typing                        import Hashable, Iterable, Optional as Nullable
+from typing                          import Hashable, Iterable, Optional as Nullable
 
-from pyTooling.Common              import getFullyQualifiedName
-from pyTooling.Decorators          import export, readonly
-from pyTooling.MetaClasses         import ExtendedType
-from pyTooling.Cartesian2D         import Size2D, Point2D, Corner
-from pyTooling.Cartesian2D.Shapes  import Shape
-from pyTooling.Cartesian2D.Drawing import RGBAColor, LineStyle, Stroke, Fill
-from pyTooling.Graph               import Vertex, Edge
-from pyTooling.Graph.Layout        import Port, PortSide, GraphLayout, VertexPlacement
-from pyTooling.Graph.Layout.Drawing import CanvasBuilder
+from pyTooling.Common                import getFullyQualifiedName
+from pyTooling.Decorators            import export, readonly
+from pyTooling.MetaClasses           import ExtendedType
+from pyTooling.Cartesian2D           import Size2D, Point2D, Corner
+from pyTooling.Cartesian2D.Shapes    import Shape
+from pyTooling.Cartesian2D.Drawing   import RGBAColor, LineStyle, Stroke, Fill
+from pyTooling.Graph                 import Vertex, Edge
+from pyTooling.Graph.Layout          import Port, PortSide, GraphLayout, VertexPlacement
+from pyTooling.Graph.Layout.Drawing  import CanvasBuilder
 
-from pyEDAA.Symbol                 import Symbol
-from pyEDAA.Symbol.Style           import Style
+from pyEDAA.Symbol                   import Symbol
+from pyEDAA.Symbol.Style             import Style
 
 
 # A class with a property named like a class - ``Style`` - can't name that class in the annotation of a field: the

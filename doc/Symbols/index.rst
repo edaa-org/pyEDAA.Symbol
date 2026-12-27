@@ -54,9 +54,10 @@ reset, and its decorations are drawn by the style:
 
 .. code-block:: Python
 
+   from pyEDAA.Symbol            import Activity
    from pyEDAA.Symbol.Sequential import DFlipFlop, ResetKind
 
-   flipflop = DFlipFlop(8, reset=ResetKind.Asynchronous, activeLow=True)
+   flipflop = DFlipFlop(8, reset=ResetKind.Asynchronous, resetActivity=Activity.LowActive)
    for port in flipflop:
      print(port)                     # <SymbolPort d[7:0] In West@12>, <SymbolPort clk In West@24>, ...
 

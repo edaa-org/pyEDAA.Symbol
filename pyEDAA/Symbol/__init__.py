@@ -72,6 +72,14 @@ class PortDirection(Enum):
 
 
 @export
+class Activity(Enum):
+	"""Level, at which a control input like a reset or an enable is active."""
+
+	HighActive = 0  #: The input is active at a high level.
+	LowActive =  1  #: The input is active at a low level: the port has a bubble.
+
+
+@export
 class PortKind(Enum):
 	"""
 	Role of a symbol's port.

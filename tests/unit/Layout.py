@@ -78,7 +78,7 @@ class Layout(SymbolTestcase):
 	def test_Adapter_Keys(self) -> None:
 		graph =   Graph()
 		mux =     Vertex(vertexID="u_mux", value=Multiplexer(), graph=graph)
-		reg =     Vertex(vertexID="u_reg", value=Register(), graph=graph)
+		reg =     Vertex(vertexID="u_reg", value=Register(8), graph=graph)
 		edge =    mux.EdgeToVertex(reg, keyValuePairs={"from": "y", "to": "d", "sourcePort": "d0"})
 		adapter = LayoutAdapter(sourcePortKey="from", destinationPortKey="to")
 

@@ -41,7 +41,7 @@
 		<line x1="1.5" y1="14.5" x2="6.5" y2="9.5" fill="none" stroke="#ed7d31" stroke-width="1.2" />
 		<text x="10" y="14.4" text-anchor="start" font-family="sans-serif" font-size="8" fill="#009688" xml:space="preserve">D</text>
 		<line x1="0" y1="24" x2="8" y2="24" fill="none" stroke="#ed7d31" stroke-width="1.2" />
-		<text x="10" y="26.4" text-anchor="start" font-family="sans-serif" font-size="8" fill="#009688" xml:space="preserve">EN</text>
+		<text x="10" y="26.4" text-anchor="start" font-family="sans-serif" font-size="8" fill="#009688" xml:space="preserve">CE</text>
 		<line x1="0" y1="36" x2="8" y2="36" fill="none" stroke="#ed7d31" stroke-width="1.2" />
 		<path d="M 8,31 L 13.5,36 L 8,41" fill="none" stroke="#ed7d31" stroke-width="1.2" />
 		<line x1="52" y1="12" x2="44" y2="12" fill="none" stroke="#ed7d31" stroke-width="1.2" />
@@ -74,7 +74,7 @@
 	<text x="145" y="47.8" text-anchor="end" font-family="sans-serif" font-size="6" fill="#cc0000" xml:space="preserve">d</text>
 	<polygon points="162.4,61.4 167.6,61.4 167.6,66.6 162.4,66.6" fill="none" stroke="#ffaa00" stroke-width="0.7" />
 	<circle cx="165" cy="64" r="1.4" fill="#cc0000" />
-	<text x="145" y="59.8" text-anchor="end" font-family="sans-serif" font-size="6" fill="#cc0000" xml:space="preserve">en</text>
+	<text x="145" y="59.8" text-anchor="end" font-family="sans-serif" font-size="6" fill="#cc0000" xml:space="preserve">ce</text>
 	<polygon points="162.4,73.4 167.6,73.4 167.6,78.6 162.4,78.6" fill="none" stroke="#ffaa00" stroke-width="0.7" />
 	<circle cx="165" cy="76" r="1.4" fill="#cc0000" />
 	<text x="145" y="71.8" text-anchor="end" font-family="sans-serif" font-size="6" fill="#cc0000" xml:space="preserve">clk</text>
@@ -96,7 +96,7 @@
 		<line x1="1.5" y1="14.5" x2="6.5" y2="9.5" fill="none" stroke="#ed7d31" stroke-width="1.2" />
 		<text x="10" y="14.4" text-anchor="start" font-family="sans-serif" font-size="8" fill="#009688" xml:space="preserve">1D</text>
 		<line x1="0" y1="24" x2="8" y2="24" fill="none" stroke="#ed7d31" stroke-width="1.2" />
-		<text x="10" y="26.4" text-anchor="start" font-family="sans-serif" font-size="8" fill="#009688" xml:space="preserve">EN</text>
+		<text x="10" y="26.4" text-anchor="start" font-family="sans-serif" font-size="8" fill="#009688" xml:space="preserve">CE</text>
 		<line x1="0" y1="36" x2="8" y2="36" fill="none" stroke="#ed7d31" stroke-width="1.2" />
 		<path d="M 8,31 L 13.5,36 L 8,41" fill="none" stroke="#ed7d31" stroke-width="1.2" />
 		<text x="15.5" y="38.4" text-anchor="start" font-family="sans-serif" font-size="8" fill="#009688" xml:space="preserve">C1</text>
@@ -130,7 +130,7 @@
 	<text x="290" y="47.8" text-anchor="end" font-family="sans-serif" font-size="6" fill="#cc0000" xml:space="preserve">d</text>
 	<polygon points="307.4,61.4 312.6,61.4 312.6,66.6 307.4,66.6" fill="none" stroke="#ffaa00" stroke-width="0.7" />
 	<circle cx="310" cy="64" r="1.4" fill="#cc0000" />
-	<text x="290" y="59.8" text-anchor="end" font-family="sans-serif" font-size="6" fill="#cc0000" xml:space="preserve">en</text>
+	<text x="290" y="59.8" text-anchor="end" font-family="sans-serif" font-size="6" fill="#cc0000" xml:space="preserve">ce</text>
 	<polygon points="307.4,73.4 312.6,73.4 312.6,78.6 307.4,78.6" fill="none" stroke="#ffaa00" stroke-width="0.7" />
 	<circle cx="310" cy="76" r="1.4" fill="#cc0000" />
 	<text x="290" y="71.8" text-anchor="end" font-family="sans-serif" font-size="6" fill="#cc0000" xml:space="preserve">clk</text>

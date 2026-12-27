@@ -48,7 +48,7 @@ from pyTooling.MetaClasses  import abstractclass
 from pyTooling.Cartesian2D  import Element2D, BoundingBox2D
 from pyTooling.Graph.Layout import PortSide
 
-from pyEDAA.Symbol          import PortDirection, PortKind, Symbol, SymbolPort
+from pyEDAA.Symbol          import Activity, PortDirection, PortKind, Symbol, SymbolPort
 
 if TYPE_CHECKING:
 	from pyEDAA.Symbol.Style  import Style
@@ -308,19 +308,20 @@ class TristateBuffer(Symbol):
 
 	_FUNCTION: ClassVar[LogicFunction] = LogicFunction.Buffer  #: Logic function of the body.
 
-	_bits:      Nullable[int]  #: Number of bits of the input and the output, or ``None`` for single-bit pins.
-	_activeLow: bool           #: If ``True``, the enable is active low.
+	_bits:           Nullable[int]  #: Number of bits of the input and the output, or ``None`` for single-bit pins.
+	_enableActivity: Activity       #: Level, at which the enable is active.
 
-	def __init__(self, bits: Nullable[int] = None, *, activeLow: bool = False) -> None:
+	def __init__(self, bits: Nullable[int] = None, *, enableActivity: Activity = Activity.HighActive) -> None:
 		"""
 		Initializes a tristate buffer.
 
-		:param bits:        Optional, number of bits of the input and the output, or ``None`` for single-bit pins.
-		                    Default: ``None``.
-		:param activeLow:   Optional, if ``True``, the enable is active low. Default: ``False``.
-		:raises TypeError:  If parameter 'bits' is not of type :class:`int`.
-		:raises ValueError: If parameter 'bits' isn't positive.
-		:raises TypeError:  If parameter 'activeLow' is not of type :class:`bool`.
+		:param bits:           Optional, number of bits of the input and the output, or ``None`` for single-bit pins.
+		                       Default: ``None``.
+		:param enableActivity: Optional, level, at which the enable is active. Default: :attr:`Activity.HighActive`.
+		:raises TypeError:     If parameter 'bits' is not of type :class:`int`.
+		:raises ValueError:    If parameter 'bits' isn't positive.
+		:raises ValueError:    If parameter 'enableActivity' is None.
+		:raises TypeError:     If parameter 'enableActivity' is not of type :class:`Activity`.
 		"""
 		if bits is not None:
 			if not isinstance(bits, int) or isinstance(bits, bool):
@@ -332,22 +333,24 @@ class TristateBuffer(Symbol):
 				ex.add_note(f"Got value '{bits}'.")
 				raise ex
 
-		if not isinstance(activeLow, bool):
-			ex = TypeError("Parameter 'activeLow' is not of type 'bool'.")
-			ex.add_note(f"Got type '{getFullyQualifiedName(activeLow)}'.")
+		if enableActivity is None:
+			raise ValueError("Parameter 'enableActivity' is None.")
+		elif not isinstance(enableActivity, Activity):
+			ex = TypeError("Parameter 'enableActivity' is not of type 'Activity'.")
+			ex.add_note(f"Got type '{getFullyQualifiedName(enableActivity)}'.")
 			raise ex
 
 		lead = self._LEAD
 		super().__init__(2 * lead + 22.0, lead + 24.0, BoundingBox2D(lead, lead, lead + 22.0, lead + 24.0))
 
-		self._bits =      bits
-		self._activeLow = activeLow
+		self._bits =           bits
+		self._enableActivity = enableActivity
 
 		SymbolPort("a", PortDirection.In, PortSide.West, lead + 12.0, bits=bits, parent=self)
 		SymbolPort(
 			"en", PortDirection.In, PortSide.North, lead + 11.0,
 			kind=PortKind.Enable,
-			inverted=activeLow,
+			inverted=enableActivity is Activity.LowActive,
 			parent=self
 		)
 		SymbolPort("y", PortDirection.Out, PortSide.East, lead + 12.0, bits=bits, parent=self)
@@ -362,13 +365,13 @@ class TristateBuffer(Symbol):
 		return self._bits
 
 	@readonly
-	def ActiveLow(self) -> bool:
+	def EnableActivity(self) -> Activity:
 		"""
-		Read-only property to access, if the enable is active low (:attr:`_activeLow`).
+		Read-only property to access the level, at which the enable is active (:attr:`_enableActivity`).
 
-		:returns: ``True``, if the enable has a bubble.
+		:returns: The level; a low-active enable has a bubble.
 		"""
-		return self._activeLow
+		return self._enableActivity
 
 	def _DrawBody(self, style: Style) -> list[Element2D[float]]:
 		"""
@@ -401,19 +404,20 @@ class BidirectionalBuffer(Symbol):
 	:attr:`PortDirection.InOut <pyEDAA.Symbol.PortDirection.InOut>`.
 	"""
 
-	_bits:      Nullable[int]  #: Number of bits of the ports ``a``, ``y`` and ``io``, or ``None`` for single-bit pins.
-	_activeLow: bool           #: If ``True``, the enable is active low.
+	_bits:           Nullable[int]  #: Number of bits of all data ports, or ``None`` for single-bit pins.
+	_enableActivity: Activity       #: Level, at which the enable is active.
 
-	def __init__(self, bits: Nullable[int] = None, *, activeLow: bool = False) -> None:
+	def __init__(self, bits: Nullable[int] = None, *, enableActivity: Activity = Activity.HighActive) -> None:
 		"""
 		Initializes a bidirectional buffer.
 
-		:param bits:        Optional, number of bits of the ports ``a``, ``y`` and ``io``, or ``None`` for single-bit
-		                    pins. Default: ``None``.
-		:param activeLow:   Optional, if ``True``, the enable is active low. Default: ``False``.
-		:raises TypeError:  If parameter 'bits' is not of type :class:`int`.
-		:raises ValueError: If parameter 'bits' isn't positive.
-		:raises TypeError:  If parameter 'activeLow' is not of type :class:`bool`.
+		:param bits:           Optional, number of bits of the ports ``a``, ``y`` and ``io``, or ``None`` for single-bit
+		                       pins. Default: ``None``.
+		:param enableActivity: Optional, level, at which the enable is active. Default: :attr:`Activity.HighActive`.
+		:raises TypeError:     If parameter 'bits' is not of type :class:`int`.
+		:raises ValueError:    If parameter 'bits' isn't positive.
+		:raises ValueError:    If parameter 'enableActivity' is None.
+		:raises TypeError:     If parameter 'enableActivity' is not of type :class:`Activity`.
 		"""
 		if bits is not None:
 			if not isinstance(bits, int) or isinstance(bits, bool):
@@ -425,23 +429,25 @@ class BidirectionalBuffer(Symbol):
 				ex.add_note(f"Got value '{bits}'.")
 				raise ex
 
-		if not isinstance(activeLow, bool):
-			ex = TypeError("Parameter 'activeLow' is not of type 'bool'.")
-			ex.add_note(f"Got type '{getFullyQualifiedName(activeLow)}'.")
+		if enableActivity is None:
+			raise ValueError("Parameter 'enableActivity' is None.")
+		elif not isinstance(enableActivity, Activity):
+			ex = TypeError("Parameter 'enableActivity' is not of type 'Activity'.")
+			ex.add_note(f"Got type '{getFullyQualifiedName(enableActivity)}'.")
 			raise ex
 
 		lead = self._LEAD
 		super().__init__(2 * lead + 22.0, lead + 48.0, BoundingBox2D(lead, lead, lead + 22.0, lead + 48.0))
 
-		self._bits =      bits
-		self._activeLow = activeLow
+		self._bits =           bits
+		self._enableActivity = enableActivity
 
 		SymbolPort("a", PortDirection.In, PortSide.West, lead + 12.0, bits=bits, parent=self)
 		SymbolPort("y", PortDirection.Out, PortSide.West, lead + 36.0, bits=bits, parent=self)
 		SymbolPort(
 			"en", PortDirection.In, PortSide.North, lead + 11.0,
 			kind=PortKind.Enable,
-			inverted=activeLow,
+			inverted=enableActivity is Activity.LowActive,
 			parent=self
 		)
 		SymbolPort("io", PortDirection.InOut, PortSide.East, lead + 24.0, bits=bits, parent=self)
@@ -456,13 +462,13 @@ class BidirectionalBuffer(Symbol):
 		return self._bits
 
 	@readonly
-	def ActiveLow(self) -> bool:
+	def EnableActivity(self) -> Activity:
 		"""
-		Read-only property to access, if the enable is active low (:attr:`_activeLow`).
+		Read-only property to access the level, at which the enable is active (:attr:`_enableActivity`).
 
-		:returns: ``True``, if the enable has a bubble.
+		:returns: The level; a low-active enable has a bubble.
 		"""
-		return self._activeLow
+		return self._enableActivity
 
 	def _DrawBody(self, style: Style) -> list[Element2D[float]]:
 		"""
