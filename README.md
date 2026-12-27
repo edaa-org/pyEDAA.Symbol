@@ -20,7 +20,7 @@ Schematic Symbols
 # Main Goals
 
 * Provide schematic symbols of digital circuits, like gates, multiplexers, flip-flops, arithmetic units and memories.
-* Compute a symbol's size and its ports from its parameters (input count, bit width, polarity, optional ports).
+* Compute a symbol's size and its ports from its parameters (input count, number of bits, polarity, optional ports).
 * Place and route symbols with the graph layouts of [pyTooling](https://github.com/pyTooling/pyTooling), which see a
   symbol as a box with ports at fixed positions.
 * Draw symbols with `pyTooling.Cartesian2D` as SVG, TikZ or Matplotlib figures.
