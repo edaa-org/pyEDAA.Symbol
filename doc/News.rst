@@ -14,7 +14,7 @@ Version 0.x (2026)
    .. rubric:: New Features
 
    * The package ``pyEDAA.Symbol``, a namespace package of :gh:`EDA² <edaa-org>`: Python 3.11 to 3.15 and pyTooling
-     10.9 are required.
+     10.10 are required.
    * Schematic symbols (:ref:`SYMBOL`): a :class:`~pyEDAA.Symbol.Symbol` computes its box, its body and its ports
      (:class:`~pyEDAA.Symbol.SymbolPort`) from its parameters. Box and ports don't depend on the drawing style.
    * Buses and single-bit pins: parameter ``bits`` and property :attr:`~pyEDAA.Symbol.SymbolPort.Bits` of ports and
