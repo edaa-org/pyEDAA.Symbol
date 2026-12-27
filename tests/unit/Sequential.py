@@ -33,8 +33,9 @@ from pyTooling.MetaClasses    import AbstractClassError
 from pyTooling.Graph.Layout   import PortSide
 
 from pyEDAA.Symbol            import Activity, PortKind
-from pyEDAA.Symbol.Sequential import ClockEdge, ResetKind, StorageElement, FlipFlop, DFlipFlop, TFlipFlop, JKFlipFlop, \
-                                     Register, Latch
+from pyEDAA.Symbol.Sequential import ClockEdge, ResetKind, CountDirection, ShiftDirection, ClockedBlock, \
+                                     StorageElement, FlipFlop, DFlipFlop, TFlipFlop, JKFlipFlop, Register, Latch, \
+                                     Counter, ShiftRegister
 
 from tests.unit               import SymbolTestcase
 
@@ -182,3 +183,94 @@ class FlipFlops(SymbolTestcase):
 					DFlipFlop(**keywords)
 
 				self.assertEqual(message, str(context.exception))
+
+
+class Counters(SymbolTestcase):
+	def test_Counter(self) -> None:
+		counter = Counter(4)
+
+		self.assertPortNames(counter, "clk q")
+		self.assertEqual(4, counter["q"].Bits)
+		self.assertIs(CountDirection.Up, counter.Direction)
+		self.assertEqual("CTR", counter.Qualifier)
+		self.assertIsInstance(counter, ClockedBlock)
+		self.assertNotIsInstance(counter, StorageElement)
+
+	def test_BitsNone(self) -> None:
+		for symbol in (Counter, ShiftRegister):
+			with self.subTest(symbol=symbol.__name__):
+				with self.assertRaises(ValueError) as context:
+					symbol(None)
+
+				self.assertEqual("Parameter 'bits' is None.", str(context.exception))
+
+	def test_ParameterChecks(self) -> None:
+		for symbol in (Counter, ShiftRegister):
+			for name in ("loadActivity", "clockEnableActivity", "resetActivity"):
+				with self.subTest(symbol=symbol.__name__, name=name):
+					with self.assertRaises(ValueError) as context:
+						symbol(4, **{name: None})
+
+					self.assertEqual(f"Parameter '{name}' is None.", str(context.exception))
+
+					with self.assertRaises(TypeError) as context:
+						symbol(4, **{name: True})
+
+					self.assertEqual(f"Parameter '{name}' is not of type 'Activity'.", str(context.exception))
+
+	def test_Counter_AllPorts(self) -> None:
+		counter = Counter(
+			8,
+			direction=CountDirection.UpDown,
+			load=True,
+			loadActivity=Activity.LowActive,
+			clockEnable=True,
+			carryOut=True,
+			reset=ResetKind.Synchronous,
+			resetActivity=Activity.LowActive
+		)
+
+		self.assertPortNames(counter, "load d updown ce clk q co rst")
+		self.assertEqual(8, counter["q"].Bits)
+		self.assertIsNone(counter["ce"].Bits)
+		self.assertTrue(counter.HasLoad)
+		self.assertTrue(counter.HasCarryOut)
+		self.assertEqual(8, counter["d"].Bits)
+		self.assertIs(PortKind.Carry, counter["co"].Kind)
+		self.assertEqual("SR", counter["rst"].Label)
+		self.assertIs(Activity.LowActive, counter.LoadActivity)
+		self.assertTrue(counter["load"].Inverted)
+		self.assertFalse(counter["d"].Inverted)
+		self.assertFalse(counter["ce"].Inverted)
+		self.assertTrue(counter["rst"].Inverted)
+
+	def test_ShiftRegister(self) -> None:
+		register = ShiftRegister(8)
+
+		self.assertPortNames(register, "si clk q so")
+		self.assertIs(ShiftDirection.Left, register.Direction)
+		self.assertTrue(register.HasSerialInput)
+		self.assertFalse(register.HasParallelLoad)
+		self.assertTrue(register.HasParallelOutput)
+		self.assertIsInstance(register, ClockedBlock)
+		self.assertNotIsInstance(register, StorageElement)
+
+	def test_ShiftRegister_ParallelLoad(self) -> None:
+		register = ShiftRegister(
+			4,
+			serialInput=False,
+			parallelLoad=True,
+			loadActivity=Activity.LowActive,
+			parallelOutput=False
+		)
+
+		self.assertPortNames(register, "load d clk so")
+		self.assertIs(Activity.LowActive, register.LoadActivity)
+		self.assertTrue(register["load"].Inverted)
+		self.assertEqual(4, register["d"].Bits)
+
+	def test_ShiftRegister_NoInput(self) -> None:
+		with self.assertRaises(ValueError) as context:
+			ShiftRegister(8, serialInput=False)
+
+		self.assertEqual("Parameters 'serialInput' and 'parallelLoad' are both 'False'.", str(context.exception))
