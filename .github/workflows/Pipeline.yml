@@ -24,11 +24,11 @@ jobs:
       unittest_disable_list:        '*:pypy-3.11 *:pypy-3.12'
       bandit:            'true'
       pylint:            'false'
-      codecov:           'true'
-      codacy:            'true'
+      codecov:           'false'
+      codacy:            'false'
       coverage_html:     'false'   # the documentation renders its code coverage below 'coverage/' itself
       dorny:             'true'
-    secrets:
-      PYPI_TOKEN:    ${{ secrets.PYPI_TOKEN }}
-      CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
-      CODACY_TOKEN:  ${{ secrets.CODACY_TOKEN }}
+#    secrets:
+#      PYPI_TOKEN:    ${{ secrets.PYPI_TOKEN }}
+#      CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+#      CODACY_TOKEN:  ${{ secrets.CODACY_TOKEN }}
