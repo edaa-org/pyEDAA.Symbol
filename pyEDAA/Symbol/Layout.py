@@ -58,7 +58,7 @@ from pyTooling.Decorators            import export, readonly
 from pyTooling.MetaClasses           import ExtendedType
 from pyTooling.Cartesian2D           import Size2D, Point2D, Corner
 from pyTooling.Cartesian2D.Shapes    import Shape
-from pyTooling.Cartesian2D.Drawing   import RGBAColor, LineStyle, Stroke, Fill
+from pyTooling.Cartesian2D.Drawing   import RGBAColor, LineStyle, Stroke, Fill, Marker, ArrowMarker
 from pyTooling.Graph                 import Vertex, Edge
 from pyTooling.Graph.Layout          import Port, PortSide, GraphLayout, VertexPlacement
 from pyTooling.Graph.Layout.Drawing  import CanvasBuilder
@@ -217,42 +217,42 @@ class SymbolCanvasBuilder(CanvasBuilder):
 
 	def __init__(
 		self,
-		style:        Style,
+		style:           Style,
 		*,
-		margin:       float = 10,
-		vertexStroke: Stroke = Stroke(1, RGBAColor(0, 0, 0)),
-		vertexFill:   Nullable[Fill] = None,
-		labelFill:    Fill = Fill(RGBAColor(0, 0, 0)),
-		edgeStroke:   Stroke = Stroke(1, RGBAColor(0, 0, 0)),
-		arrowLength:  Nullable[float] = None,
-		arrowWidth:   float = 6,
-		junctionSize: float = 5,
-		groupStroke:  Stroke = Stroke(1, RGBAColor(0, 0, 0), LineStyle.Dashed),
-		frameStroke:  Stroke = Stroke(1, RGBAColor(0, 0, 0)),
-		vertexCorner: Nullable[Corner] = None,
-		edgeCorner:   Nullable[Corner] = None
+		margin:          float = 10,
+		vertexStroke:    Stroke = Stroke(1, RGBAColor(0, 0, 0)),
+		vertexFill:      Nullable[Fill] = None,
+		labelFill:       Fill = Fill(RGBAColor(0, 0, 0)),
+		edgeStroke:      Stroke = Stroke(1, RGBAColor(0, 0, 0)),
+		junctionSize:    float = 5,
+		groupStroke:     Stroke = Stroke(1, RGBAColor(0, 0, 0), LineStyle.Dashed),
+		frameStroke:     Stroke = Stroke(1, RGBAColor(0, 0, 0)),
+		vertexCorner:    Nullable[Corner] = None,
+		edgeCorner:      Nullable[Corner] = None,
+		edgeStartMarker: Nullable[Marker] = None,
+		edgeEndMarker:   Nullable[Marker] = ArrowMarker()
 	) -> None:
 		"""
 		Initializes a canvas builder drawing symbols in a style.
 
 		The parameters but ``style`` are the ones of :class:`~pyTooling.Graph.Layout.Drawing.CanvasBuilder`.
 
-		:param style:        The style drawing the symbols.
-		:param margin:       Optional, distance between the layout and the canvas' border. Default: ``10``.
-		:param vertexStroke: Optional, outline of the boxes of other vertices. Default: a black line of width ``1``.
-		:param vertexFill:   Optional, area of the boxes of other vertices. Default: ``None``, transparent.
-		:param labelFill:    Optional, glyphs of the labels. Default: black.
-		:param edgeStroke:   Optional, line of the edges, and outline of the arrowheads. Default: a black line of width
-		                     ``1``.
-		:param arrowLength:  Optional, length of an arrowhead along its edge. Default: ``None``, the layout's.
-		:param arrowWidth:   Optional, width of an arrowhead across its edge. Default: ``6``.
-		:param junctionSize: Optional, diameter of the dot marking a junction of a bus. Default: ``5``.
-		:param groupStroke:  Optional, outline of the groups. Default: a dashed black line of width ``1``.
-		:param frameStroke:  Optional, outline of the layout's frame. Default: a black line of width ``1``.
-		:param vertexCorner: Optional, corner form of the boxes of other vertices. Default: ``None``, sharp corners.
-		:param edgeCorner:   Optional, corner form of the routes' bends. Default: ``None``, sharp bends.
-		:raises ValueError:  If parameter 'style' is None.
-		:raises TypeError:   If parameter 'style' is not of type :class:`~pyEDAA.Symbol.Style.Style`.
+		:param style:           The style drawing the symbols.
+		:param margin:          Optional, distance between the layout and the canvas' border. Default: ``10``.
+		:param vertexStroke:    Optional, outline of the boxes of other vertices. Default: a black line of width ``1``.
+		:param vertexFill:      Optional, area of the boxes of other vertices. Default: ``None``, transparent.
+		:param labelFill:       Optional, glyphs of the labels. Default: black.
+		:param edgeStroke:      Optional, line of the edges. Default: a black line of width ``1``.
+		:param junctionSize:    Optional, diameter of the dot marking a junction of a bus. Default: ``5``.
+		:param groupStroke:     Optional, outline of the groups. Default: a dashed black line of width ``1``.
+		:param frameStroke:     Optional, outline of the layout's frame. Default: a black line of width ``1``.
+		:param vertexCorner:    Optional, corner form of the boxes of other vertices. Default: ``None``, sharp corners.
+		:param edgeCorner:      Optional, corner form of the routes' bends. Default: ``None``, sharp bends.
+		:param edgeStartMarker: Optional, marker at the start of the edges, or ``None`` for no marker. Default: ``None``.
+		:param edgeEndMarker:   Optional, marker at the end of the edges, or ``None`` for no marker. Default: a filled
+		                        arrowhead, 8 long and 6 wide.
+		:raises ValueError:     If parameter 'style' is None.
+		:raises TypeError:      If parameter 'style' is not of type :class:`~pyEDAA.Symbol.Style.Style`.
 		"""
 		super().__init__(
 			margin=margin,
@@ -260,13 +260,13 @@ class SymbolCanvasBuilder(CanvasBuilder):
 			vertexFill=vertexFill,
 			labelFill=labelFill,
 			edgeStroke=edgeStroke,
-			arrowLength=arrowLength,
-			arrowWidth=arrowWidth,
 			junctionSize=junctionSize,
 			groupStroke=groupStroke,
 			frameStroke=frameStroke,
 			vertexCorner=vertexCorner,
-			edgeCorner=edgeCorner
+			edgeCorner=edgeCorner,
+			edgeStartMarker=edgeStartMarker,
+			edgeEndMarker=edgeEndMarker
 		)
 
 		if style is None:
