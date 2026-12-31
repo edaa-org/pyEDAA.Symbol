@@ -25,8 +25,10 @@ Version 0.x (2026)
    * Drawing styles (:ref:`STYLE`): :class:`~pyEDAA.Symbol.Style.IEEE91Style` (distinctive shapes of IEEE Std 91) and
      :class:`~pyEDAA.Symbol.Style.IEC60617Style` (rectangular shapes of IEC 60617-12) draw a symbol as a
      :class:`~pyTooling.Cartesian2D.Groups.Group2D` with its leads, bubbles, clock wedges, bus slashes and labels.
-   * Catalogue: gates, tristate buffers, multiplexers and demultiplexers (:mod:`~pyEDAA.Symbol.Combinational`),
-     flip-flops, latches and registers (:mod:`~pyEDAA.Symbol.Sequential`).
+   * Catalogue: gates, tristate and bidirectional buffers, multiplexers, demultiplexers, decoders and encoders
+     (:mod:`~pyEDAA.Symbol.Combinational`), flip-flops, latches, registers, counters and shift registers
+     (:mod:`~pyEDAA.Symbol.Sequential`), adders, subtractors, multipliers, comparators, ALUs and shifters
+     (:mod:`~pyEDAA.Symbol.Arithmetic`), RAMs, ROMs, FIFOs and register files (:mod:`~pyEDAA.Symbol.Memory`).
    * Layout (:ref:`LAYOUT`): :class:`~pyEDAA.Symbol.Layout.LayoutAdapter`, whose methods are the callbacks of
      :class:`~pyTooling.Graph.Layout.Layered.LayeredLayout`, and :class:`~pyEDAA.Symbol.Layout.SymbolCanvasBuilder`,
      which draws the laid out symbols in a style.
