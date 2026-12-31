@@ -30,7 +30,7 @@
 #
 """Unit tests of :mod:`pyEDAA.Symbol.Layout`."""
 from pyTooling.Cartesian2D.Groups   import Group2D
-from pyTooling.Cartesian2D.Drawing  import Rectangle
+from pyTooling.Cartesian2D.Drawing  import CircleMarker, Rectangle
 from pyTooling.Graph                import Graph, Vertex
 from pyTooling.Graph.Layout         import LayoutDirection
 from pyTooling.Graph.Layout.Layered import LayeredLayout
@@ -116,6 +116,14 @@ class Layout(SymbolTestcase):
 
 		self.assertSetEqual({"u_mux", "u_reg"}, {group.Value.ID for group in groups})
 		self.assertEqual(1, len(boxes))
+
+	def test_EdgeMarkers(self) -> None:
+		"""The markers of the edges are passed on to the canvas builder."""
+		marker =  CircleMarker()
+		builder = SymbolCanvasBuilder(IEC60617Style(), edgeStartMarker=marker, edgeEndMarker=None)
+
+		self.assertIs(marker, builder.EdgeStartMarker)
+		self.assertIsNone(builder.EdgeEndMarker)
 
 	def test_ParameterChecks(self) -> None:
 		for argument, exception, message in (

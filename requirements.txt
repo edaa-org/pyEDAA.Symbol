@@ -1,1 +1,1 @@
-pyTooling ~= 10.10
+pyTooling ~= 10.11
